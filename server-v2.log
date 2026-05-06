@@ -1,0 +1,13 @@
+2026-05-05T23:20:31.004Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-05T23:20:32.898Z [INFO ] CSV loaded: 50000 rows (6051 threats)
+2026-05-05T23:20:32.898Z [INFO ] Building user/device profiles from CSV data…
+2026-05-05T23:20:32.932Z [INFO ] Profiles built for 1042 IPs
+2026-05-05T23:20:32.935Z [INFO ] API server started on port 3001
+2026-05-05T23:20:57.305Z [INFO ] User "admin" (admin) logged in
+2026-05-05T23:20:57.358Z [INFO ] Streaming started by "admin"
+2026-05-05T23:20:57.377Z [INFO ] Behavior for "58.170.80.73" (AE, hour=15) approved as normal by "admin"
+2026-05-05T23:24:41.793Z [INFO ] Behavior for "154.71.116.215" (BR, hour=3) approved as normal by "admin"
+2026-05-05T23:24:41.820Z [INFO ] Alert "ALT-0001" updated to "Acknowledged" by "admin"
+2026-05-05T23:36:13.555Z [INFO ] User "admin" (admin) logged in
+2026-05-05T23:36:20.609Z [INFO ] User "admin" (admin) logged in
+2026-05-05T23:36:20.641Z [INFO ] Behavior for "220.22.27.14" (IN, hour=1) approved as normal by "admin"

@@ -1,0 +1,13 @@
+{
+  "normal_max": 0.25,
+  "yellow_max": 0.5,
+  "red_max": 0.75,
+  "min_risk_score": 0,
+  "max_recent_alerts": 12,
+  "ml_weight": 0.5,
+  "temporal_weight": 0.3,
+  "location_weight": 0.2,
+  "if_weight": 0.334,
+  "ae_weight": 0.333,
+  "rf_weight": 0.333
+}
