@@ -1,6 +1,8 @@
 node_modules/
 dist/
 data/soc.db
+data/soc.db-wal
+data/soc.db-shm
 data/.jwt_secret
 data/uploads/
 data/training_logs/
