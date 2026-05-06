@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Building2, Shield, Flame, Globe } from 'lucide-react';
 import { apiFetch } from '../utils/api.js';
 
 function Toggle({ enabled, onToggle }) {
@@ -52,12 +53,12 @@ function Field({ label, name, value, onChange, type = 'text', placeholder = '', 
   );
 }
 
-function Section({ title, icon, description, enabled, onToggle, children }) {
+function Section({ title, icon: Icon, description, enabled, onToggle, children }) {
   return (
     <div className="card" style={{ marginBottom: 14 }}>
       <div className="card-head">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 20 }}>{icon}</span>
+          <Icon size={18} strokeWidth={1.75} style={{ color: 'var(--text-mid)', flexShrink: 0 }} />
           <div>
             <div className="card-title">{title}</div>
             <div style={{ fontSize: 11.5, color: 'var(--text-mid)', marginTop: 2, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>{description}</div>
@@ -141,7 +142,7 @@ export default function ConfigSources() {
       {/* AD / LDAP */}
       <Section
         title="Active Directory / LDAP"
-        icon="🏢"
+        icon={Building2}
         description="Pull authentication events and user context from an AD/LDAP directory"
         enabled={cfg.ldap.enabled}
         onToggle={v => updateSection('ldap', 'enabled', v)}
@@ -164,7 +165,7 @@ export default function ConfigSources() {
       {/* VPN */}
       <Section
         title="VPN Access Logs"
-        icon="🔒"
+        icon={Shield}
         description="Ingest authentication and session events from your VPN gateway"
         enabled={cfg.vpn.enabled}
         onToggle={v => updateSection('vpn', 'enabled', v)}
@@ -176,7 +177,7 @@ export default function ConfigSources() {
       {/* Firewall / Syslog */}
       <Section
         title="Firewall / Syslog"
-        icon="🔥"
+        icon={Flame}
         description="Receive syslog streams from firewalls, routers, or IDS/IPS appliances"
         enabled={cfg.firewall.enabled}
         onToggle={v => updateSection('firewall', 'enabled', v)}
@@ -206,7 +207,7 @@ export default function ConfigSources() {
       {/* GeoIP */}
       <Section
         title="GeoIP Enrichment"
-        icon="🌍"
+        icon={Globe}
         description="Enrich alerts with geographic origin data using a MaxMind GeoIP2 database"
         enabled={cfg.geoip.enabled}
         onToggle={v => updateSection('geoip', 'enabled', v)}

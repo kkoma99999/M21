@@ -105,6 +105,12 @@ db.exec(`
     notes      TEXT DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
+
+  CREATE INDEX IF NOT EXISTS idx_audit_alert    ON audit_log(alert_id);
+  CREATE INDEX IF NOT EXISTS idx_audit_actor    ON audit_log(actor);
+  CREATE INDEX IF NOT EXISTS idx_approved_ip    ON approved_behaviors(ip);
+  CREATE INDEX IF NOT EXISTS idx_uprof_ip       ON user_profiles(ip);
+  CREATE INDEX IF NOT EXISTS idx_devprof_ip     ON device_profiles(ip);
 `);
 
 // ─── Seed users from legacy JSON or defaults ──────────────────────────────────
@@ -152,10 +158,10 @@ db.exec(`
 
 // ─── Config helpers ───────────────────────────────────────────────────────────
 const DEFAULT_THRESHOLDS = {
-  normal_max: 0.25, yellow_max: 0.50, red_max: 0.75,
-  min_risk_score: 0, max_recent_alerts: 12,
-  ml_weight: 0.50, temporal_weight: 0.30, location_weight: 0.20,
-  if_weight: 0.334, ae_weight: 0.333, rf_weight: 0.333,
+  normal_max: 0.30, yellow_max: 0.50, red_max: 0.75,
+  max_recent_alerts: 12,
+  ml_weight: 0.50, temporal_weight: 0.25, location_weight: 0.25,
+  if_weight: 0.20, ae_weight: 0.20, rf_weight: 0.60,
 };
 const DEFAULT_SOURCES = {
   ldap:     { enabled: false, host: '', port: 389, baseDN: '', username: '' },
@@ -169,6 +175,23 @@ function loadJSON(p, defaults) {
   catch { return { ...defaults }; }
 }
 function saveJSON(p, data) { fs.writeFileSync(p, JSON.stringify(data, null, 2)); }
+
+// ─── Seed log_sources from JSON file (one-time migration) ────────────────────
+(function seedLogSources() {
+  const existing = db.prepare('SELECT COUNT(*) as n FROM log_sources').get();
+  if (existing.n > 0) return;
+
+  let sources = {};
+  try { sources = JSON.parse(fs.readFileSync(SOURCES_PATH, 'utf8')); } catch {}
+  const merged = { ...DEFAULT_SOURCES, ...sources };
+
+  const ins = db.prepare('INSERT OR IGNORE INTO log_sources (name, config) VALUES (?, ?)');
+  const tx  = db.transaction(() => {
+    for (const [name, config] of Object.entries(merged)) ins.run(name, JSON.stringify(config));
+  });
+  tx();
+  appLog('INFO', 'Log sources seeded into SQLite');
+})();
 
 let thresholds = loadJSON(THRESHOLDS_PATH, DEFAULT_THRESHOLDS);
 
@@ -256,8 +279,8 @@ app.post('/api/auth/login', (req, res) => {
   appLog('INFO', `User "${username}" (${user.role}) logged in`);
 
   // Audit
-  db.prepare('INSERT INTO audit_log (alert_id, actor, action, status, notes) VALUES (?, ?, ?, ?, ?)').run(
-    'AUTH', username, 'login', '', `Login from ${req.ip || 'unknown'}`
+  db.prepare('INSERT INTO audit_log (alert_id, actor, action, status, notes, ip_address) VALUES (?, ?, ?, ?, ?, ?)').run(
+    'AUTH', username, 'login', '', '', req.ip || ''
   );
 
   res.json({ token, username: user.username, role: user.role });
@@ -265,8 +288,8 @@ app.post('/api/auth/login', (req, res) => {
 
 app.post('/api/auth/logout', requireAuth, (req, res) => {
   appLog('INFO', `User "${req.user.username}" logged out`);
-  db.prepare('INSERT INTO audit_log (alert_id, actor, action, status, notes) VALUES (?, ?, ?, ?, ?)').run(
-    'AUTH', req.user.username, 'logout', '', ''
+  db.prepare('INSERT INTO audit_log (alert_id, actor, action, status, notes, ip_address) VALUES (?, ?, ?, ?, ?, ?)').run(
+    'AUTH', req.user.username, 'logout', '', '', req.ip || ''
   );
   res.json({ ok: true });
 });
@@ -404,7 +427,7 @@ app.get('/api/config/thresholds', requireAuth, requireAdmin, (_req, res) => {
 
 app.put('/api/config/thresholds', requireAuth, requireAdmin, (req, res) => {
   const {
-    normal_max, yellow_max, red_max, min_risk_score, max_recent_alerts, apply = false,
+    normal_max, yellow_max, red_max, max_recent_alerts,
     ml_weight, temporal_weight, location_weight, if_weight, ae_weight, rf_weight,
   } = req.body;
 
@@ -413,22 +436,16 @@ app.put('/api/config/thresholds', requireAuth, requireAdmin, (req, res) => {
 
   const next = {
     normal_max, yellow_max, red_max,
-    min_risk_score:    min_risk_score    ?? 0,
     max_recent_alerts: max_recent_alerts ?? 12,
     ml_weight:        ml_weight        ?? 0.50,
-    temporal_weight:  temporal_weight  ?? 0.30,
-    location_weight:  location_weight  ?? 0.20,
-    if_weight:        if_weight        ?? 0.334,
-    ae_weight:        ae_weight        ?? 0.333,
-    rf_weight:        rf_weight        ?? 0.333,
+    temporal_weight:  temporal_weight  ?? 0.25,
+    location_weight:  location_weight  ?? 0.25,
+    if_weight:        if_weight        ?? 0.20,
+    ae_weight:        ae_weight        ?? 0.20,
+    rf_weight:        rf_weight        ?? 0.60,
   };
   saveJSON(THRESHOLDS_PATH, next);
   thresholds = next;
-
-  if (apply && csvData.length) {
-    reclassifyAll();
-    appLog('INFO', `Weights applied & data re-classified by "${req.user.username}"`);
-  }
 
   appLog('INFO', `Thresholds saved by "${req.user.username}"`);
   res.json({ ok: true, thresholds: next });
@@ -436,11 +453,22 @@ app.put('/api/config/thresholds', requireAuth, requireAdmin, (req, res) => {
 
 // ─── Config: log sources ─────────────────────────────────────────────────────
 app.get('/api/config/sources', requireAuth, requireAdmin, (_req, res) => {
-  res.json(loadJSON(SOURCES_PATH, DEFAULT_SOURCES));
+  const rows   = db.prepare('SELECT name, config FROM log_sources').all();
+  const result = { ...DEFAULT_SOURCES };
+  for (const row of rows) {
+    try { result[row.name] = JSON.parse(row.config); } catch {}
+  }
+  res.json(result);
 });
 
 app.put('/api/config/sources', requireAuth, requireAdmin, (req, res) => {
-  saveJSON(SOURCES_PATH, req.body);
+  const upsert = db.prepare('INSERT OR REPLACE INTO log_sources (name, config) VALUES (?, ?)');
+  const tx = db.transaction(() => {
+    for (const [name, config] of Object.entries(req.body)) {
+      upsert.run(name, JSON.stringify(config));
+    }
+  });
+  tx();
   appLog('INFO', `Log sources updated by "${req.user.username}"`);
   res.json({ ok: true });
 });
@@ -477,8 +505,8 @@ function normSev(raw, risk) {
 
 function calcScore(r) {
   const {
-    if_weight = 0.334, ae_weight = 0.333, rf_weight = 0.333,
-    ml_weight = 0.50, temporal_weight = 0.30, location_weight = 0.20,
+    if_weight = 0.20, ae_weight = 0.20, rf_weight = 0.60,
+    ml_weight = 0.50, temporal_weight = 0.25, location_weight = 0.25,
   } = thresholds;
   const ifS = r._if ?? 0, aeS = r._ae ?? 0, rfS = r._rf ?? 0;
   const tmpS = r._tmp ?? 0, locS = r._loc ?? 0;
@@ -487,20 +515,14 @@ function calcScore(r) {
   return Math.min(1, Math.max(0, ml_weight * ml + temporal_weight * tmpS + location_weight * locS));
 }
 
-function reclassifyAll() {
-  csvData = csvData.map(r => {
-    const score = calcScore(r);
-    return { ...r, _score: score, Severity: normSev(null, score) };
-  });
-}
 
 function buildExplanation(r) {
   const score = r._score || r._rawUnified || 0;
   const parts = [];
 
   const {
-    if_weight = 0.334, ae_weight = 0.333, rf_weight = 0.333,
-    ml_weight = 0.50, temporal_weight = 0.30, location_weight = 0.20,
+    if_weight = 0.20, ae_weight = 0.20, rf_weight = 0.60,
+    ml_weight = 0.50, temporal_weight = 0.25, location_weight = 0.25,
   } = thresholds;
 
   // ML anomaly — use current weights so the contribution reflects adjusted config
@@ -513,11 +535,7 @@ function buildExplanation(r) {
   const hour = parseInt(r.HOUR);
   if (tmpContrib > 0.10 && !isNaN(hour)) {
     const timeStr = `${String(hour).padStart(2,'0')}:00`;
-    if (r.IS_WORKING_HOUR === '0' || r.IS_WORKING_HOUR === 0) {
-      parts.push(`off-hours activity (${timeStr})`);
-    } else {
-      parts.push(`unusual time pattern (${timeStr})`);
-    }
+    parts.push(`unusual time pattern (${timeStr})`);
   }
 
   // Location anomaly
@@ -594,6 +612,10 @@ function buildProfiles() {
 
   appLog('INFO', 'Building user/device profiles from CSV data…');
 
+  // Wipe stale rows from previous runs (e.g. polluted hour=0 / port=0 entries)
+  db.prepare('DELETE FROM user_profiles').run();
+  db.prepare('DELETE FROM device_profiles').run();
+
   const insProfile = db.prepare(`
     INSERT INTO user_profiles (ip, hour, day_of_week, country, count)
     VALUES (?, ?, ?, ?, 1)
@@ -612,14 +634,22 @@ function buildProfiles() {
   const profileTx = db.transaction(() => {
     for (const r of sample) {
       const ip  = r.Source_IP || r.IPV4_SRC_ADDR || '';
-      const hr  = parseInt(r.HOUR) || 0;
-      const dow = parseInt(r.DAY_OF_WEEK) || 0;
-      const cty = r.SRC_COUNTRY || '';
-      if (ip) insProfile.run(ip, hr, dow, cty);
+      if (!ip) continue;
 
-      const port  = parseInt(r.L4_DST_PORT) || 0;
-      const proto = r.PROTOCOL || '';
-      if (ip) insDevice.run(ip, port, proto);
+      const hr  = parseInt(r.HOUR, 10);
+      const dow = parseInt(r.DAY_OF_WEEK, 10);
+      const cty = (r.SRC_COUNTRY || '').trim();
+      if (Number.isFinite(hr) && hr >= 0 && hr <= 23 &&
+          Number.isFinite(dow) && dow >= 0 && dow <= 6 &&
+          cty) {
+        insProfile.run(ip, hr, dow, cty);
+      }
+
+      const port  = parseInt(r.L4_DST_PORT, 10);
+      const proto = (r.PROTOCOL || '').trim();
+      if (Number.isFinite(port) && port > 0 && proto) {
+        insDevice.run(ip, port, proto);
+      }
     }
   });
   profileTx();
@@ -676,6 +706,17 @@ app.get('/api/profiles/ip/:ip', requireAuth, (req, res) => {
     WHERE ip = ? ORDER BY count DESC LIMIT 10
   `).all(ip);
 
+  const hourlyByDayRaw = db.prepare(`
+    SELECT day_of_week, hour, SUM(count) as total FROM user_profiles
+    WHERE ip = ? GROUP BY day_of_week, hour ORDER BY day_of_week, hour
+  `).all(ip);
+  // Build a 7×24 map: { [dow]: { [hour]: count } }
+  const hourlyByDay = {};
+  for (const row of hourlyByDayRaw) {
+    if (!hourlyByDay[row.day_of_week]) hourlyByDay[row.day_of_week] = {};
+    hourlyByDay[row.day_of_week][row.hour] = row.total;
+  }
+
   // Approved behaviors for this IP (UFR8)
   const approvedBehaviors = db.prepare(
     'SELECT hour, day_of_week, country, approved_by, created_at FROM approved_behaviors WHERE ip = ? ORDER BY created_at DESC LIMIT 20'
@@ -695,10 +736,7 @@ app.get('/api/profiles/ip/:ip', requireAuth, (req, res) => {
       explanation: r.Explanation,
     }));
 
-  // Working hours baseline: count sessions per hour
   const totalSessions = hourly.reduce((s, h) => s + h.total, 0);
-  const workingHours  = hourly.filter(h => h.hour >= 8 && h.hour <= 18);
-  const workPct       = totalSessions ? Math.round(workingHours.reduce((s,h) => s+h.total, 0) / totalSessions * 100) : 0;
 
   res.json({
     ip,
@@ -706,13 +744,39 @@ app.get('/api/profiles/ip/:ip', requireAuth, (req, res) => {
     daily:        daily.map(d => ({ day: d.day_of_week, count: d.total })),
     countries:    countries.map(c => ({ country: c.country, count: c.total })),
     topPorts:     ports,
+    hourlyByDay,
     recentAlerts,
     approvedBehaviors,
     summary: {
       totalSessions,
-      workingHoursPct: workPct,
       primaryCountry: countries[0]?.country || 'Unknown',
       uniqueCountries: countries.length,
+    },
+  });
+});
+
+app.get('/api/system/info', requireAuth, (_req, res) => {
+  const cpus     = os.cpus();
+  const totalMem = os.totalmem();
+  const freeMem  = os.freemem();
+  const toGB     = b => (b / (1024 ** 3)).toFixed(2);
+
+  res.json({
+    cpu: {
+      model:    cpus[0]?.model?.trim() || 'Unknown',
+      cores:    cpus.length,
+      speedMHz: cpus[0]?.speed || 0,
+      arch:     os.arch(),
+    },
+    ram: {
+      totalGB: toGB(totalMem),
+      freeGB:  toGB(freeMem),
+      usedGB:  toGB(totalMem - freeMem),
+    },
+    os: {
+      platform: os.platform(),
+      release:  os.release(),
+      hostname: os.hostname(),
     },
   });
 });
@@ -855,7 +919,13 @@ app.get('/api/investigation', requireAuth, (_req, res) => {
     return (isNaN(ta) ? 0 : ta) - (isNaN(tb) ? 0 : tb);
   });
 
-  const { if_weight = 0.334, ae_weight = 0.333, rf_weight = 0.333 } = thresholds;
+  const { if_weight = 0.20, ae_weight = 0.20, rf_weight = 0.60 } = thresholds;
+
+  // Build approved-behavior lookup set: "ip:hour:dow:country"
+  const approvedSet = new Set(
+    db.prepare('SELECT ip, hour, day_of_week, country FROM approved_behaviors').all()
+      .map(a => `${a.ip}:${a.hour ?? 'null'}:${a.day_of_week ?? 'null'}:${a.country}`)
+  );
 
   // Load latest status for each alert from audit_log
   const statusMap = {};
@@ -872,31 +942,38 @@ app.get('/api/investigation', requireAuth, (_req, res) => {
       const ifS   = r._if || 0, aeS = r._ae || 0, rfS = r._rf || 0;
       const mlScore = if_weight * ifS + ae_weight * aeS + rf_weight * rfS;
       const saved   = statusMap[id];
+      const rowHour = r.HOUR != null ? parseInt(r.HOUR) : null;
+      const rowDow  = r.DAY_OF_WEEK != null ? parseInt(r.DAY_OF_WEEK) : null;
+      const rowCty  = r.SRC_COUNTRY || '';
+      const approvedAsNormal = approvedSet.has(
+        `${r.Source_IP || ''}:${rowHour ?? 'null'}:${rowDow ?? 'null'}:${rowCty}`
+      );
       return {
-        alertId:       id,
-        timestamp:     r.Timestamp,
-        attackType:    r.Attack_Type,
-        sourceIP:      r.Source_IP,
-        destIP:        r.Destination_IP,
-        sourcePort:    r.L4_SRC_PORT  || '',
-        destPort:      r.L4_DST_PORT  || '',
-        protocol:      r.PROTOCOL     || '',
-        country:       r.SRC_COUNTRY  || '',
-        hour:          r.HOUR         != null ? r.HOUR : '',
-        dayOfWeek:     r.DAY_OF_WEEK  != null ? r.DAY_OF_WEEK : '',
-        severity:      r.Severity,
-        riskScore:     Math.round(r._score * 1000) / 1000,
-        ifScore:       Math.round(ifS  * 1000) / 1000,
-        aeScore:       Math.round(aeS  * 1000) / 1000,
-        rfScore:       Math.round(rfS  * 1000) / 1000,
-        mlScore:       Math.round(mlScore  * 1000) / 1000,
-        temporalScore: Math.round((r._tmp || 0) * 1000) / 1000,
-        locationScore: Math.round((r._loc || 0) * 1000) / 1000,
-        explanation:   buildExplanation(r),
-        status:        saved?.status  || 'Open',
-        notes:         saved?.notes   || '',
-        updatedBy:     saved?.actor   || '',
-        updatedAt:     saved?.created_at || '',
+        alertId:         id,
+        timestamp:       r.Timestamp,
+        attackType:      r.Attack_Type,
+        sourceIP:        r.Source_IP,
+        destIP:          r.Destination_IP,
+        sourcePort:      r.L4_SRC_PORT  || '',
+        destPort:        r.L4_DST_PORT  || '',
+        protocol:        r.PROTOCOL     || '',
+        country:         rowCty,
+        hour:            rowHour ?? '',
+        dayOfWeek:       rowDow  ?? '',
+        severity:        r.Severity,
+        riskScore:       Math.round(r._score * 1000) / 1000,
+        ifScore:         Math.round(ifS  * 1000) / 1000,
+        aeScore:         Math.round(aeS  * 1000) / 1000,
+        rfScore:         Math.round(rfS  * 1000) / 1000,
+        mlScore:         Math.round(mlScore  * 1000) / 1000,
+        temporalScore:   Math.round((r._tmp || 0) * 1000) / 1000,
+        locationScore:   Math.round((r._loc || 0) * 1000) / 1000,
+        explanation:     buildExplanation(r),
+        approvedAsNormal,
+        status:          saved?.status  || 'Open',
+        notes:           saved?.notes   || '',
+        updatedBy:       saved?.actor   || '',
+        updatedAt:       saved?.created_at || '',
       };
     })
   );
@@ -928,9 +1005,20 @@ app.post('/api/investigation/:id/approve', requireAuth, (req, res) => {
     'INSERT INTO approved_behaviors (ip, hour, day_of_week, country, alert_id, approved_by) VALUES (?, ?, ?, ?, ?, ?)'
   ).run(ip, hr, dow, cty, alertId, req.user.username);
 
+  // Boost user_profiles so the approved behavior shows as normal in profile charts
+  if (Number.isFinite(hr) && hr >= 0 && hr <= 23 &&
+      Number.isFinite(dow) && dow >= 0 && dow <= 6 && cty) {
+    db.prepare(`
+      INSERT INTO user_profiles (ip, hour, day_of_week, country, count)
+      VALUES (?, ?, ?, ?, 10)
+      ON CONFLICT(ip, hour, day_of_week, country)
+      DO UPDATE SET count = count + 10
+    `).run(ip, hr, dow, cty);
+  }
+
   db.prepare(
-    'INSERT INTO audit_log (alert_id, actor, action, status, notes) VALUES (?, ?, ?, ?, ?)'
-  ).run(alertId, req.user.username, 'approve_normal', '', `Approved ${ip} at ${hr}:00 from ${cty} as normal behavior`);
+    'INSERT INTO audit_log (alert_id, actor, action, status, notes, ip_address) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(alertId, req.user.username, 'approve_normal', '', `Approved ${ip} at ${hr}:00 from ${cty} as normal behavior`, req.ip || '');
 
   appLog('INFO', `Behavior for "${ip}" (${cty}, hour=${hr}) approved as normal by "${req.user.username}"`);
   res.json({ success: true, ip, hour: hr, country: cty });

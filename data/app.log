@@ -242,3 +242,173 @@
 2026-05-05T23:55:11.754Z [INFO ] User "admin" (admin) logged in
 2026-05-05T23:55:11.897Z [INFO ] Thresholds saved by "admin"
 2026-05-05T23:55:12.005Z [INFO ] Thresholds saved by "admin"
+2026-05-06T10:53:55.907Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T10:53:58.036Z [INFO ] CSV loaded: 50000 rows (9932 threats)
+2026-05-06T10:53:58.037Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T10:53:58.087Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T10:54:09.107Z [INFO ] User "admin" (admin) logged in
+2026-05-06T10:54:39.324Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T10:54:41.153Z [INFO ] CSV loaded: 50000 rows (9932 threats)
+2026-05-06T10:54:41.154Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T10:54:41.192Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T10:54:41.195Z [INFO ] API server started on port 3001
+2026-05-06T10:56:01.390Z [INFO ] User "admin" (admin) logged in
+2026-05-06T10:56:56.152Z [INFO ] Streaming started by "admin"
+2026-05-06T13:34:29.715Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T13:34:31.454Z [INFO ] CSV loaded: 50000 rows (9932 threats)
+2026-05-06T13:34:31.455Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T13:34:31.500Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T13:34:31.504Z [INFO ] API server started on port 3001
+2026-05-06T13:35:01.843Z [INFO ] Streaming started by "admin"
+2026-05-06T13:43:32.564Z [INFO ] Weights applied & data re-classified by "admin"
+2026-05-06T13:43:32.565Z [INFO ] Thresholds saved by "admin"
+2026-05-06T13:44:10.067Z [INFO ] Weights applied & data re-classified by "admin"
+2026-05-06T13:44:10.067Z [INFO ] Thresholds saved by "admin"
+2026-05-06T13:45:03.380Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T13:45:05.134Z [INFO ] CSV loaded: 50000 rows (6051 threats)
+2026-05-06T13:45:05.135Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T13:45:05.180Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T13:45:05.183Z [INFO ] API server started on port 3001
+2026-05-06T13:45:10.791Z [INFO ] Streaming started by "admin"
+2026-05-06T13:47:48.250Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T13:47:50.043Z [INFO ] CSV loaded: 50000 rows (9932 threats)
+2026-05-06T13:47:50.044Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T13:47:50.087Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T13:47:50.090Z [INFO ] API server started on port 3001
+2026-05-06T13:48:03.404Z [INFO ] Streaming started by "admin"
+2026-05-06T13:49:11.753Z [INFO ] Weights applied & data re-classified by "admin"
+2026-05-06T13:49:11.753Z [INFO ] Thresholds saved by "admin"
+2026-05-06T13:53:00.631Z [INFO ] Weights applied & data re-classified by "admin"
+2026-05-06T13:53:00.631Z [INFO ] Thresholds saved by "admin"
+2026-05-06T14:16:53.517Z [INFO ] User "admin" logged out
+2026-05-06T14:16:54.691Z [INFO ] User "admin" (admin) logged in
+2026-05-06T14:24:27.924Z [INFO ] Weights applied & data re-classified by "admin"
+2026-05-06T14:24:27.925Z [INFO ] Thresholds saved by "admin"
+2026-05-06T14:24:28.118Z [INFO ] Weights applied & data re-classified by "admin"
+2026-05-06T14:24:28.118Z [INFO ] Thresholds saved by "admin"
+2026-05-06T14:52:14.064Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T14:52:15.975Z [INFO ] CSV loaded: 50000 rows (8353 threats)
+2026-05-06T14:52:15.976Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T14:52:16.010Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T14:52:48.706Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T14:52:50.567Z [INFO ] CSV loaded: 50000 rows (8353 threats)
+2026-05-06T14:52:50.568Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T14:52:50.603Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T14:54:43.035Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T14:54:44.801Z [INFO ] CSV loaded: 50000 rows (8353 threats)
+2026-05-06T14:54:44.802Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T14:54:44.844Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T14:54:44.847Z [INFO ] API server started on port 3001
+2026-05-06T14:55:06.003Z [INFO ] Streaming started by "admin"
+2026-05-06T15:11:13.765Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T15:11:15.608Z [INFO ] CSV loaded: 50000 rows (8353 threats)
+2026-05-06T15:11:15.608Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T15:11:15.646Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T15:11:15.648Z [INFO ] API server started on port 3001
+2026-05-06T15:11:44.878Z [INFO ] Streaming started by "admin"
+2026-05-06T15:13:43.750Z [INFO ] Alert "ALT-0020" updated to "Closed" by "admin"
+2026-05-06T15:13:57.651Z [INFO ] Alert "ALT-0021" updated to "Closed" by "admin"
+2026-05-06T15:13:57.653Z [INFO ] Alert "ALT-0018" updated to "Closed" by "admin"
+2026-05-06T15:30:53.071Z [INFO ] User "admin" logged out
+2026-05-06T15:30:56.301Z [INFO ] User "admin" (admin) logged in
+2026-05-06T15:33:11.797Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T15:33:13.608Z [INFO ] CSV loaded: 50000 rows (8353 threats)
+2026-05-06T15:33:13.608Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T15:33:13.645Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T15:33:13.648Z [INFO ] API server started on port 3001
+2026-05-06T15:33:19.689Z [INFO ] Streaming started by "admin"
+2026-05-06T15:36:13.837Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T15:36:15.598Z [INFO ] CSV loaded: 50000 rows (8353 threats)
+2026-05-06T15:36:15.599Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T15:36:15.638Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T15:36:15.641Z [INFO ] API server started on port 3001
+2026-05-06T15:36:20.571Z [INFO ] Streaming started by "admin"
+2026-05-06T15:37:32.530Z [INFO ] Alert "ALT-0016" updated to "Closed" by "admin"
+2026-05-06T15:42:22.730Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T15:42:24.547Z [INFO ] CSV loaded: 50000 rows (8353 threats)
+2026-05-06T15:42:24.547Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T15:42:24.586Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T15:42:24.589Z [INFO ] API server started on port 3001
+2026-05-06T16:01:49.320Z [INFO ] Streaming started by "admin"
+2026-05-06T16:09:11.381Z [INFO ] Alert "ALT-0057" updated to "Closed" by "admin"
+2026-05-06T16:32:12.939Z [INFO ] User "admin" logged out
+2026-05-06T16:32:17.611Z [WARN ] Failed login for "admins" (4 remaining)
+2026-05-06T16:32:18.762Z [WARN ] Failed login for "admins" (3 remaining)
+2026-05-06T16:32:21.302Z [INFO ] User "admin" (admin) logged in
+2026-05-06T16:33:35.494Z [INFO ] User "admin2" (admin) created by "admin"
+2026-05-06T16:33:55.040Z [INFO ] User "admin" logged out
+2026-05-06T16:33:59.102Z [WARN ] Failed login for "admin2" (4 remaining)
+2026-05-06T16:34:00.743Z [WARN ] Failed login for "admin2" (3 remaining)
+2026-05-06T16:34:01.489Z [WARN ] Failed login for "admin2" (2 remaining)
+2026-05-06T16:34:03.873Z [WARN ] Failed login for "admin2" (1 remaining)
+2026-05-06T16:34:04.551Z [WARN ] Failed login for "admin2" (0 remaining)
+2026-05-06T16:34:28.784Z [INFO ] User "admin" (admin) logged in
+2026-05-06T16:49:14.441Z [INFO ] Alert "ALT-0435" updated to "Acknowledged" by "admin"
+2026-05-06T16:49:15.460Z [INFO ] Alert "ALT-0431" updated to "Closed" by "admin"
+2026-05-06T16:49:16.336Z [INFO ] Alert "ALT-0372" updated to "Acknowledged" by "admin"
+2026-05-06T16:49:17.799Z [INFO ] Alert "ALT-0366" updated to "Closed" by "admin"
+2026-05-06T16:49:18.989Z [INFO ] Alert "ALT-0352" updated to "Acknowledged" by "admin"
+2026-05-06T16:53:17.465Z [INFO ] Weights applied & data re-classified by "admin"
+2026-05-06T16:53:17.466Z [INFO ] Thresholds saved by "admin"
+2026-05-06T16:55:16.970Z [INFO ] Weights applied & data re-classified by "admin"
+2026-05-06T16:55:16.970Z [INFO ] Thresholds saved by "admin"
+2026-05-06T17:04:58.277Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T17:05:00.145Z [INFO ] CSV loaded: 50000 rows (6051 threats)
+2026-05-06T17:05:00.146Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T17:05:00.183Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T17:05:00.186Z [INFO ] API server started on port 3001
+2026-05-06T17:05:02.403Z [INFO ] Streaming started by "admin"
+2026-05-06T17:30:39.675Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T17:30:41.592Z [INFO ] CSV loaded: 50000 rows (6051 threats)
+2026-05-06T17:30:41.592Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T17:30:41.633Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T17:30:41.636Z [INFO ] API server started on port 3001
+2026-05-06T17:30:43.869Z [INFO ] Streaming started by "admin"
+2026-05-06T17:36:10.104Z [INFO ] Alert "ALT-0031" updated to "Closed" by "admin"
+2026-05-06T17:36:13.872Z [INFO ] Alert "ALT-0030" updated to "Acknowledged" by "admin"
+2026-05-06T18:14:56.310Z [INFO ] User "admin2" updated by "admin"
+2026-05-06T18:14:57.805Z [INFO ] User "admin2" updated by "admin"
+2026-05-06T18:14:58.212Z [INFO ] User "admin2" updated by "admin"
+2026-05-06T18:14:58.396Z [INFO ] User "admin2" updated by "admin"
+2026-05-06T18:14:58.740Z [INFO ] User "admin2" updated by "admin"
+2026-05-06T18:14:59.045Z [INFO ] User "admin2" updated by "admin"
+2026-05-06T18:15:06.055Z [INFO ] User "admin2" updated by "admin"
+2026-05-06T18:15:13.740Z [INFO ] User "admin" logged out
+2026-05-06T18:15:16.479Z [WARN ] Failed login for "admin2" (4 remaining)
+2026-05-06T18:15:19.887Z [INFO ] User "admin" (admin) logged in
+2026-05-06T18:15:28.037Z [INFO ] User "admin" logged out
+2026-05-06T18:15:38.270Z [WARN ] Failed login for "analyst" (4 remaining)
+2026-05-06T18:15:40.473Z [WARN ] Failed login for "analyst" (3 remaining)
+2026-05-06T18:15:41.207Z [WARN ] Failed login for "analyst" (2 remaining)
+2026-05-06T18:15:41.562Z [WARN ] Failed login for "analyst" (1 remaining)
+2026-05-06T18:15:41.977Z [WARN ] Failed login for "analyst" (0 remaining)
+2026-05-06T18:15:51.955Z [INFO ] User "admin" (admin) logged in
+2026-05-06T18:17:27.333Z [INFO ] User "analyst2" updated by "admin"
+2026-05-06T18:17:28.797Z [INFO ] User "analyst2" updated by "admin"
+2026-05-06T18:17:40.873Z [INFO ] Alert "ALT-0351" updated to "Closed" by "admin"
+2026-05-06T18:18:57.016Z [INFO ] User "admin" logged out
+2026-05-06T18:19:13.315Z [INFO ] User "admin" (admin) logged in
+2026-05-06T18:19:28.500Z [INFO ] User "ana" (analyst) created by "admin"
+2026-05-06T18:19:30.678Z [INFO ] User "admin" logged out
+2026-05-06T18:19:33.527Z [INFO ] User "ana" (analyst) logged in
+2026-05-06T18:19:43.806Z [INFO ] Alert "ALT-0353" updated to "Acknowledged" by "ana"
+2026-05-06T18:20:01.156Z [INFO ] Alert "ALT-0353" updated to "Closed" by "ana"
+2026-05-06T18:20:38.352Z [INFO ] User "ana" logged out
+2026-05-06T18:20:38.516Z [INFO ] User "ana" logged out
+2026-05-06T18:20:40.093Z [INFO ] User "admin" (admin) logged in
+2026-05-06T18:21:25.989Z [INFO ] Thresholds saved by "admin"
+2026-05-06T18:21:42.718Z [INFO ] Thresholds saved by "admin"
+2026-05-06T18:23:33.157Z [INFO ] Thresholds saved by "admin"
+2026-05-06T18:28:29.554Z [INFO ] Log sources seeded into SQLite
+2026-05-06T18:28:29.558Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T18:28:31.412Z [INFO ] CSV loaded: 50000 rows (5872 threats)
+2026-05-06T18:28:31.412Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T18:28:31.454Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T18:28:31.457Z [INFO ] API server started on port 3001
+2026-05-06T18:29:25.863Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T18:29:27.903Z [INFO ] CSV loaded: 50000 rows (5872 threats)
+2026-05-06T18:29:27.903Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T18:29:27.957Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T18:29:31.531Z [INFO ] Streaming started by "admin"
+2026-05-06T18:31:35.652Z [INFO ] Alert "ALT-0022" updated to "Open" by "admin"
+2026-05-06T18:31:36.719Z [INFO ] Alert "ALT-0021" updated to "Closed" by "admin"

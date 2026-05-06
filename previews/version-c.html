@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Version C — Hybrid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Fira+Code:wght@300;400;500&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── GRAFANA-INSPIRED HYBRID ────────────────────────────────────────────────
+   Dark sidebar navigation + light content area.
+   Outfit (geometric sans) for UI chrome. Fira Code for data values.
+   Accent: #0066cc (blue) for active/interactive states.
+   Critical alerts: #e53e3e.
+   Two-tone layout creates natural visual separation.
+   Metric panels: flat, no shadows, ruled borders.
+   ─────────────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* sidebar */
+  --sb-bg:   #1a1d23;
+  --sb-surf: #22262e;
+  --sb-ln:   #2e333d;
+  --sb-t0:   #e2e5ea;
+  --sb-t1:   #7a8394;
+  --sb-t2:   #454d5c;
+
+  /* content */
+  --c-bg:    #f4f5f7;
+  --c-surf:  #ffffff;
+  --c-surf2: #eef0f3;
+  --c-ln:    #e0e3e8;
+  --c-ln2:   #d0d4da;
+  --c-t0:    #111318;
+  --c-t1:    #3d4451;
+  --c-t2:    #7a8394;
+  --c-t3:    #b0b8c4;
+
+  /* accents */
+  --blue:  #0066cc;
+  --blue2: rgba(0,102,204,.08);
+  --blue3: rgba(0,102,204,.18);
+  --red:   #e53e3e;
+  --red2:  rgba(229,62,62,.07);
+  --red3:  rgba(229,62,62,.18);
+  --amber: #d97706;
+
+  --outfit: 'Outfit', sans-serif;
+  --code:   'Fira Code', monospace;
+}
+
+html, body { height: 100%; overflow: hidden; }
+body { font-family: var(--outfit); background: var(--sb-bg); -webkit-font-smoothing: antialiased; }
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--c-ln2); }
+
+/* ── SHELL ───────────────────────────────────────────────────────────────────── */
+.shell { display: flex; height: 100vh; }
+
+/* ── SIDEBAR ─────────────────────────────────────────────────────────────────── */
+.sidebar {
+  width: 220px; flex-shrink: 0;
+  background: var(--sb-bg);
+  border-right: 1px solid var(--sb-ln);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.sb-top {
+  padding: 18px 16px 14px;
+  border-bottom: 1px solid var(--sb-ln);
+}
+.sb-brand {
+  font-size: 13px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--sb-t0);
+}
+.sb-brand-sub {
+  font-size: 10px; color: var(--sb-t2);
+  font-family: var(--code); margin-top: 2px; letter-spacing: 0.04em;
+}
+.sb-section { padding: 12px 8px 4px; }
+.sb-section-label {
+  font-size: 9.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--sb-t2); padding: 0 8px; margin-bottom: 3px;
+}
+.sb-link {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 10px; border-radius: 4px;
+  font-size: 12.5px; font-weight: 500; color: var(--sb-t1);
+  text-decoration: none; cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+  margin-bottom: 1px;
+}
+.sb-link:hover { background: var(--sb-surf); color: var(--sb-t0); }
+.sb-link.active { background: var(--blue2); color: #4d94ff; border-left: 2px solid var(--blue); margin-left: -2px; padding-left: 12px; }
+.sb-icon { width: 14px; text-align: center; font-size: 12px; opacity: 0.7; }
+
+.sb-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--sb-ln);
+  padding: 12px 16px;
+}
+.sb-user { display: flex; align-items: center; gap: 9px; }
+.sb-avatar {
+  width: 28px; height: 28px; border-radius: 4px;
+  background: var(--sb-surf);
+  border: 1px solid var(--sb-ln);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--code); font-size: 9px; font-weight: 500;
+  color: var(--sb-t1); letter-spacing: 0.04em;
+}
+.sb-uname { font-size: 12px; font-weight: 600; color: var(--sb-t0); }
+.sb-urole { font-size: 10px; color: var(--sb-t2); }
+
+/* ── MAIN ─────────────────────────────────────────────────────────────────────── */
+.main {
+  flex: 1; overflow-y: auto;
+  background: var(--c-bg);
+  display: flex; flex-direction: column;
+}
+
+/* ── TOPBAR ──────────────────────────────────────────────────────────────────── */
+.topbar {
+  background: var(--c-surf);
+  border-bottom: 1px solid var(--c-ln);
+  height: 48px;
+  display: flex; align-items: center;
+  padding: 0 24px;
+  gap: 12px;
+  flex-shrink: 0;
+  position: sticky; top: 0; z-index: 50;
+}
+.topbar-title { font-size: 14px; font-weight: 600; color: var(--c-t0); }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.live-pill {
+  display: flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 20px;
+  background: rgba(229,62,62,.07);
+  font-size: 11px; font-weight: 600; color: var(--red);
+  border: 1px solid rgba(229,62,62,.15);
+}
+.live-d { width: 5px; height: 5px; border-radius: 50%; background: var(--red); animation: blink 1.8s ease infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+.topbar-stat {
+  font-size: 11px; color: var(--c-t2); font-family: var(--code);
+  padding: 3px 10px; border-left: 1px solid var(--c-ln);
+}
+.topbar-stat strong { color: var(--c-t0); font-weight: 500; }
+
+/* ── CONTENT AREA ────────────────────────────────────────────────────────────── */
+.content { padding: 20px 24px 32px; }
+
+/* ── METRICS ROW ─────────────────────────────────────────────────────────────── */
+.metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; background: var(--c-ln); border: 1px solid var(--c-ln); margin-bottom: 16px; }
+.mc {
+  background: var(--c-surf);
+  padding: 16px 18px 14px;
+  border-left: 3px solid transparent;
+}
+.mc.alert { border-left-color: var(--red); }
+.mc.ok    { border-left-color: #22c55e; }
+.mc-key { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-t2); margin-bottom: 6px; }
+.mc-val {
+  font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1;
+  font-family: var(--code); font-variant-numeric: tabular-nums;
+  color: var(--c-t0);
+}
+.mc-val.hot { color: var(--red); }
+.mc-sub { font-size: 10.5px; color: var(--c-t3); margin-top: 4px; }
+
+/* ── PANELS GRID ─────────────────────────────────────────────────────────────── */
+.grid-main { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; margin-bottom: 12px; }
+.grid-lower { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.panel { background: var(--c-surf); border: 1px solid var(--c-ln); }
+.panel-head {
+  padding: 11px 16px 10px;
+  border-bottom: 1px solid var(--c-ln);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.panel-title { font-size: 12px; font-weight: 600; color: var(--c-t0); }
+.panel-badge {
+  font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 3px;
+  background: var(--c-surf2); color: var(--c-t2); font-family: var(--code);
+}
+.panel-body { padding: 14px 16px; }
+
+/* ── THREAT BARS ─────────────────────────────────────────────────────────────── */
+.thr { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--c-ln); }
+.thr:last-child { border: none; }
+.thr-n { font-size: 11.5px; color: var(--c-t1); width: 100px; }
+.thr-track { flex: 1; height: 5px; background: var(--c-surf2); }
+.thr-fill { height: 100%; background: var(--c-t3); }
+.thr-fill.high { background: var(--red); }
+.thr-cnt { font-size: 10.5px; font-family: var(--code); color: var(--c-t2); width: 36px; text-align: right; }
+
+/* ── HEALTH ───────────────────────────────────────────────────────────────────── */
+.hm { margin-bottom: 12px; }
+.hm-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+.hm-lbl { font-size: 11.5px; color: var(--c-t1); font-weight: 500; }
+.hm-pct { font-size: 12px; font-family: var(--code); color: var(--c-t0); font-weight: 500; }
+.hm-track { height: 5px; background: var(--c-surf2); }
+.hm-fill { height: 100%; }
+
+/* ── ALERTS TABLE ─────────────────────────────────────────────────────────────── */
+.alerts-card { background: var(--c-surf); border: 1px solid var(--c-ln); }
+.alerts-head {
+  padding: 11px 16px 10px;
+  border-bottom: 1px solid var(--c-ln);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.tbl-scroll { overflow: auto; max-height: 380px; }
+table { width: 100%; border-collapse: collapse; }
+thead { position: sticky; top: 0; z-index: 5; background: var(--c-surf2); }
+th {
+  padding: 8px 12px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--c-t2); text-align: left; white-space: nowrap;
+  border-bottom: 2px solid var(--c-ln2);
+}
+td {
+  padding: 8px 12px;
+  font-size: 11.5px; color: var(--c-t1);
+  border-bottom: 1px solid var(--c-ln);
+  white-space: nowrap; vertical-align: middle;
+  font-family: var(--code);
+}
+td.id-col { color: var(--c-t3); font-size: 11px; }
+td.src-col { color: var(--c-t0); font-weight: 500; }
+td.expl-col { font-size: 11px; color: var(--c-t2); max-width: 240px; overflow: hidden; text-overflow: ellipsis; font-family: var(--outfit); }
+tbody tr:hover td { background: var(--c-surf2); }
+tbody tr.crit td { background: var(--red2); }
+tbody tr.crit:hover td { background: rgba(229,62,62,.12); }
+
+/* SEV BADGE */
+.badge { display: inline-block; padding: 2px 6px; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; font-family: var(--outfit); }
+.badge-critical { background: var(--red2); color: var(--red); border: 1px solid var(--red3); border-radius: 2px; }
+.badge-red    { color: var(--amber); border: 1px solid rgba(217,119,6,.2); border-radius: 2px; }
+.badge-yellow { color: #ca8a04; }
+.badge-normal { color: var(--c-t3); }
+
+/* filter strip */
+.filter-strip {
+  display: flex; gap: 1px; background: var(--c-ln); border: 1px solid var(--c-ln);
+  margin-bottom: 10px; width: fit-content;
+}
+.filter-btn {
+  padding: 5px 13px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+  background: var(--c-surf); color: var(--c-t2);
+  cursor: pointer; border: none;
+}
+.filter-btn.on { background: var(--blue); color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-top">
+      <div class="sb-brand">SMEs Security</div>
+      <div class="sb-brand-sub">soc · v3.0.0</div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-section-label">Monitor</div>
+      <a class="sb-link active"><span class="sb-icon">▤</span>Dashboard</a>
+      <a class="sb-link"><span class="sb-icon">◈</span>Investigation</a>
+      <a class="sb-link"><span class="sb-icon">◉</span>Profiles</a>
+    </div>
+
+    <div class="sb-section" style="border-top:1px solid var(--sb-ln);padding-top:14px">
+      <div class="sb-section-label">Admin</div>
+      <a class="sb-link"><span class="sb-icon">⊕</span>Users</a>
+      <a class="sb-link"><span class="sb-icon">≡</span>Audit Trail</a>
+      <a class="sb-link"><span class="sb-icon">⊟</span>Sys Logs</a>
+    </div>
+
+    <div class="sb-section" style="border-top:1px solid var(--sb-ln);padding-top:14px">
+      <div class="sb-section-label">Config</div>
+      <a class="sb-link"><span class="sb-icon">⊞</span>Thresholds</a>
+      <a class="sb-link"><span class="sb-icon">⊠</span>Log Sources</a>
+      <a class="sb-link"><span class="sb-icon">↑</span>Upload Dataset</a>
+    </div>
+
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="sb-avatar">ADM</div>
+        <div>
+          <div class="sb-uname">admin</div>
+          <div class="sb-urole">Administrator</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-title">Dashboard</div>
+      <div class="topbar-right">
+        <div class="live-pill"><span class="live-d"></span> Live</div>
+        <div class="topbar-stat">Updated <strong>02:14:38</strong></div>
+        <div class="topbar-stat"><strong>12,450</strong> / 50,000 events</div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- METRICS -->
+      <div class="metrics">
+        <div class="mc ok">
+          <div class="mc-key">Packets / sec</div>
+          <div class="mc-val">4,821</div>
+          <div class="mc-sub">network throughput</div>
+        </div>
+        <div class="mc alert">
+          <div class="mc-key">Detected Attacks</div>
+          <div class="mc-val hot">1,204</div>
+          <div class="mc-sub">since monitoring start</div>
+        </div>
+        <div class="mc ok">
+          <div class="mc-key">CPU Usage</div>
+          <div class="mc-val">38%</div>
+          <div class="mc-sub">api process</div>
+        </div>
+        <div class="mc alert">
+          <div class="mc-key">Critical Alerts</div>
+          <div class="mc-val hot">67</div>
+          <div class="mc-sub">unacknowledged</div>
+        </div>
+      </div>
+
+      <!-- MAIN GRID -->
+      <div class="grid-main">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Traffic Volume</span>
+            <span class="panel-badge">150-event window</span>
+          </div>
+          <div class="panel-body" style="padding:10px 14px">
+            <canvas id="trafficChart" height="80"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">System Health</span>
+          </div>
+          <div class="panel-body">
+            <div class="hm">
+              <div class="hm-top"><span class="hm-lbl">CPU</span><span class="hm-pct">38%</span></div>
+              <div class="hm-track"><div class="hm-fill" style="width:38%;background:#22c55e"></div></div>
+            </div>
+            <div class="hm">
+              <div class="hm-top"><span class="hm-lbl">Memory</span><span class="hm-pct">62%</span></div>
+              <div class="hm-track"><div class="hm-fill" style="width:62%;background:#f59e0b"></div></div>
+            </div>
+            <div class="hm">
+              <div class="hm-top"><span class="hm-lbl">Disk I/O</span><span class="hm-pct">24%</span></div>
+              <div class="hm-track"><div class="hm-fill" style="width:24%;background:#22c55e"></div></div>
+            </div>
+            <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--c-ln)">
+              <div class="hm-top" style="margin-bottom:5px"><span class="hm-lbl">Replay Progress</span><span class="hm-pct" style="font-size:11px;color:var(--c-t2)">24.9%</span></div>
+              <div class="hm-track" style="height:8px">
+                <div class="hm-fill" style="width:24.9%;background:var(--blue)"></div>
+              </div>
+              <div style="font-size:10px;color:var(--c-t3);margin-top:4px;font-family:var(--code)">12,450 of 50,000 events</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOWER GRID -->
+      <div class="grid-lower">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Threat Distribution</span>
+            <span class="panel-badge">by type</span>
+          </div>
+          <div class="panel-body" style="padding-top:8px;padding-bottom:8px">
+            <div class="thr"><div class="thr-n">DDoS</div><div class="thr-track"><div class="thr-fill high" style="width:87%"></div></div><div class="thr-cnt">387</div></div>
+            <div class="thr"><div class="thr-n">DoS</div><div class="thr-track"><div class="thr-fill high" style="width:60%"></div></div><div class="thr-cnt">268</div></div>
+            <div class="thr"><div class="thr-n">Reconnaissance</div><div class="thr-track"><div class="thr-fill" style="width:32%"></div></div><div class="thr-cnt">142</div></div>
+            <div class="thr"><div class="thr-n">Bot</div><div class="thr-track"><div class="thr-fill" style="width:22%"></div></div><div class="thr-cnt">98</div></div>
+            <div class="thr"><div class="thr-n">Password</div><div class="thr-track"><div class="thr-fill" style="width:14%"></div></div><div class="thr-cnt">62</div></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Severity Split</span>
+          </div>
+          <div class="panel-body" style="display:flex;align-items:center;justify-content:center;gap:24px;padding:14px 16px">
+            <canvas id="sevChart" width="110" height="110" style="flex-shrink:0"></canvas>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:8px"><div style="width:3px;height:28px;background:var(--red)"></div><div><div style="font-size:18px;font-family:var(--code);font-weight:500;color:var(--c-t0)">67</div><div style="font-size:10px;color:var(--c-t2);text-transform:uppercase;letter-spacing:.06em">Critical</div></div></div>
+              <div style="display:flex;align-items:center;gap:8px"><div style="width:3px;height:24px;background:var(--amber)"></div><div><div style="font-size:16px;font-family:var(--code);font-weight:500;color:var(--c-t0)">17</div><div style="font-size:10px;color:var(--c-t2);text-transform:uppercase;letter-spacing:.06em">Red</div></div></div>
+              <div style="display:flex;align-items:center;gap:8px"><div style="width:3px;height:22px;background:#ca8a04"></div><div><div style="font-size:16px;font-family:var(--code);font-weight:500;color:var(--c-t0)">16</div><div style="font-size:10px;color:var(--c-t2);text-transform:uppercase;letter-spacing:.06em">Yellow</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALERTS -->
+      <div class="filter-strip">
+        <button class="filter-btn on">All</button>
+        <button class="filter-btn">Critical</button>
+        <button class="filter-btn">Red</button>
+        <button class="filter-btn">Yellow</button>
+        <button class="filter-btn">Open</button>
+        <button class="filter-btn">Acknowledged</button>
+      </div>
+
+      <div class="alerts-card">
+        <div class="alerts-head">
+          <span class="panel-title">Active Alerts</span>
+          <span style="font-size:11px;font-family:var(--code);color:var(--c-t2)">100 total · 98 open · 1 ack</span>
+        </div>
+        <div class="tbl-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Timestamp</th>
+                <th>Attack Type</th>
+                <th>Source IP</th>
+                <th>Dest IP</th>
+                <th>Country</th>
+                <th>Severity</th>
+                <th>Risk</th>
+                <th>Status</th>
+                <th>Explanation</th>
+              </tr>
+            </thead>
+            <tbody id="alertBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </main>
+</div><!-- /shell -->
+
+<script>
+/* Traffic chart */
+const tData = Array.from({length:60}, (_,i) => 3200 + Math.sin(i*0.4)*800 + Math.random()*600);
+new Chart(document.getElementById('trafficChart'), {
+  type: 'line',
+  data: {
+    labels: tData.map((_,i)=>i),
+    datasets: [{
+      data: tData,
+      borderColor: '#0066cc',
+      borderWidth: 1.5,
+      pointRadius: 0,
+      fill: true,
+      backgroundColor: 'rgba(0,102,204,0.06)',
+      tension: 0.3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+    scales: {
+      x: { display: false },
+      y: {
+        display: true,
+        grid: { color: '#eef0f3', drawBorder: false },
+        ticks: { color: '#b0b8c4', font: { family: 'Fira Code', size: 9 }, maxTicksLimit: 4 },
+        border: { display: false },
+      }
+    },
+    animation: false,
+  }
+});
+
+/* Severity donut */
+new Chart(document.getElementById('sevChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Critical','Red','Yellow'],
+    datasets: [{
+      data: [67, 17, 16],
+      backgroundColor: ['#e53e3e','#d97706','#ca8a04'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    cutout: '70%',
+    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+    animation: false,
+  }
+});
+
+/* Alert rows */
+const attacks = ['DDoS','DoS','Reconnaissance','Bot','Password','XSS','Scanning'];
+const countries = ['RU','CN','BR','US','DE','IR','KP','SA'];
+const ips = ['113.144.90.97','46.17.193.166','220.22.27.14','95.161.221.38','37.243.69.219'];
+const sev = ['critical','critical','red','yellow','yellow'];
+const sevLbl = ['CRITICAL','CRITICAL','RED','YELLOW','YELLOW'];
+const expls = [
+  'Score 0.821: ML anomaly (0.94) | off-hours (01:00) | unusual origin (RU)',
+  'Score 0.777: ML anomaly (0.88) | off-hours (23:00)',
+  'Score 0.762: ML anomaly (0.83) | unusual origin (CN)',
+  'Score 0.562: off-hours activity (03:00)',
+  'Score 0.329: elevated risk (0.33)',
+];
+const tbody = document.getElementById('alertBody');
+for(let i=0;i<22;i++){
+  const si = Math.min(i, sev.length-1);
+  const isCrit = sev[si]==='critical';
+  const score = (0.30+Math.random()*0.6).toFixed(3);
+  const tr = document.createElement('tr');
+  if(isCrit) tr.className='crit';
+  tr.innerHTML = `
+    <td class="id-col">ALT-${String(i+1).padStart(4,'0')}</td>
+    <td>2023-01-07 ${String(1+i%22).padStart(2,'0')}:${String(i*3%60).padStart(2,'0')}</td>
+    <td>${attacks[i%attacks.length]}</td>
+    <td class="src-col">${ips[i%ips.length]}</td>
+    <td>10.1.1.${20+i}</td>
+    <td>${countries[i%countries.length]}</td>
+    <td><span class="badge badge-${sev[si]}">${sevLbl[si]}</span></td>
+    <td style="font-weight:500;color:${isCrit?'var(--red)':score>0.5?'var(--amber)':'var(--c-t1)'}">${score}</td>
+    <td style="color:var(--c-t2)">${i<2?'Open':i===2?'Acknowledged':'Open'}</td>
+    <td class="expl-col">${expls[i%expls.length]}</td>
+  `;
+  tbody.appendChild(tr);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>C2 — Carbon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── CARBON — IBM DESIGN / SPLUNK-STYLE DARK ────────────────────────────────
+   Built on IBM Carbon Design System aesthetic.
+   Structured, utilitarian, enterprise-grade.
+   Zero border-radius everywhere. Flat, precise, no shadows.
+   Blue (#0f62fe) for interactive elements only.
+   Deep red (#da1e28) for critical — no glows.
+   Typography: IBM Plex Sans + IBM Plex Mono throughout.
+   ─────────────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-primary:   #161616;
+  --bg-surface:   #1e1e1e;
+  --bg-elevated:  #262626;
+  --border:       #333333;
+  --border-strong:#474747;
+  --text-primary: #f4f4f4;
+  --text-muted:   #8d8d8d;
+  --text-disabled:#525252;
+  --accent:       #0f62fe;
+  --accent-hover: #0353e9;
+  --accent-dim:   rgba(15,98,254,.12);
+  --accent-dim2:  rgba(15,98,254,.20);
+  --critical:     #da1e28;
+  --critical-bg:  #2d0709;
+  --critical-dim: rgba(218,30,40,.15);
+  --warning:      #f1c21b;
+  --warning-dim:  rgba(241,194,27,.12);
+  --normal:       #24a148;
+  --normal-dim:   rgba(36,161,72,.12);
+  --interactive:  #4589ff;
+
+  --sans: 'IBM Plex Sans', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+
+html, body { height: 100%; overflow: hidden; }
+body { font-family: var(--sans); background: var(--bg-primary); color: var(--text-primary); -webkit-font-smoothing: antialiased; font-size: 14px; }
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--bg-elevated); }
+::-webkit-scrollbar-thumb { background: var(--border-strong); }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* ── SHELL ───────────────────────────────────────────────────────────────── */
+.shell { display: flex; height: 100vh; }
+
+/* ── SIDEBAR ─────────────────────────────────────────────────────────────── */
+.sidebar {
+  width: 256px; flex-shrink: 0;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+/* Carbon global header style */
+.sb-header {
+  height: 48px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-strong);
+  display: flex; align-items: center;
+  padding: 0 16px;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.sb-product-name {
+  font-size: 14px; font-weight: 600; color: var(--text-primary);
+  letter-spacing: 0;
+}
+.sb-product-label {
+  font-size: 14px; font-weight: 300; color: var(--text-muted);
+  border-left: 1px solid var(--border-strong); padding-left: 10px; margin-left: 2px;
+}
+
+/* IBM Carbon left panel navigation */
+.sb-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+
+.sb-section {
+  margin-bottom: 0;
+}
+.sb-section-header {
+  height: 32px;
+  display: flex; align-items: center;
+  padding: 0 16px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-disabled);
+  user-select: none;
+}
+
+.sb-link {
+  display: flex; align-items: center;
+  height: 40px; padding: 0 16px;
+  font-size: 14px; font-weight: 400; color: var(--text-muted);
+  cursor: pointer; text-decoration: none;
+  position: relative;
+  transition: background 0.1s, color 0.1s;
+  border-left: 3px solid transparent;
+}
+.sb-link:hover {
+  background: var(--bg-elevated); color: var(--text-primary);
+}
+.sb-link.active {
+  background: var(--accent-dim);
+  color: var(--text-primary);
+  border-left-color: var(--accent);
+  font-weight: 500;
+}
+.sb-link-ico {
+  width: 20px; margin-right: 10px; flex-shrink: 0;
+  font-size: 14px; opacity: 0.5; text-align: center;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.sb-link.active .sb-link-ico { opacity: 1; }
+
+.sb-count {
+  margin-left: auto;
+  font-size: 11px; font-family: var(--mono);
+  background: var(--critical); color: #fff;
+  padding: 1px 5px;
+  font-weight: 400;
+}
+
+.sb-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+/* user row at bottom */
+.sb-footer {
+  border-top: 1px solid var(--border);
+  height: 48px;
+  display: flex; align-items: center;
+  padding: 0 16px; gap: 12px;
+  flex-shrink: 0;
+}
+.sb-av {
+  width: 26px; height: 26px;
+  background: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; color: #fff; flex-shrink: 0;
+}
+.sb-uname { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+.sb-role  { font-size: 11px; color: var(--text-muted); font-family: var(--mono); }
+
+/* ── MAIN ─────────────────────────────────────────────────────────────────── */
+.main { flex: 1; overflow-y: auto; background: var(--bg-primary); display: flex; flex-direction: column; }
+
+/* ── TOPBAR — Carbon global header style ─────────────────────────────────── */
+.topbar {
+  height: 48px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-strong);
+  display: flex; align-items: center;
+  padding: 0 16px 0 24px;
+  flex-shrink: 0;
+  position: sticky; top: 0; z-index: 50;
+}
+
+.tb-page-title {
+  font-size: 14px; font-weight: 600; color: var(--text-primary);
+}
+.tb-slash { color: var(--border-strong); margin: 0 6px; }
+.tb-section { font-size: 14px; font-weight: 300; color: var(--text-muted); }
+
+.topbar-right { margin-left: auto; display: flex; align-items: center; }
+
+.tb-divider { width: 1px; height: 32px; background: var(--border); margin: 0 4px; }
+
+.tb-stat {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 12px; font-family: var(--mono);
+  color: var(--text-muted);
+  padding: 0 12px; height: 48px;
+}
+.tb-stat strong { color: var(--text-primary); font-weight: 400; }
+
+/* Carbon tag for live status */
+.tag-live {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 20px; padding: 0 8px;
+  background: var(--normal-dim);
+  border: 1px solid rgba(36,161,72,.30);
+  font-size: 11px; font-weight: 500; color: var(--normal);
+  font-family: var(--mono); letter-spacing: 0.04em;
+}
+.live-dot { width: 5px; height: 5px; background: var(--normal); border-radius: 50%; animation: pulse 2s ease infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.6)} }
+
+/* ── CONTENT ─────────────────────────────────────────────────────────────── */
+.content { padding: 16px 24px 32px; }
+
+/* ── SECTION LABEL ───────────────────────────────────────────────────────── */
+.section-lbl {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-disabled); margin-bottom: 8px; margin-top: 20px;
+}
+.section-lbl:first-child { margin-top: 0; }
+
+/* ── METRIC STRIP — Carbon tile style ───────────────────────────────────── */
+.metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; margin-bottom: 16px; background: var(--border); }
+
+.mc {
+  background: var(--bg-surface);
+  padding: 16px;
+  border-left: 3px solid transparent;
+  position: relative;
+}
+.mc.mc-green  { border-left-color: var(--normal); }
+.mc.mc-red    { border-left-color: var(--critical); }
+.mc.mc-blue   { border-left-color: var(--accent); }
+.mc.mc-yellow { border-left-color: var(--warning); }
+
+.mc-overline {
+  font-size: 11px; font-weight: 400; letter-spacing: 0.06em;
+  color: var(--text-muted); text-transform: uppercase;
+  margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+}
+.mc-dot { width: 6px; height: 6px; flex-shrink: 0; }
+.mc-dot-green  { background: var(--normal); }
+.mc-dot-red    { background: var(--critical); }
+.mc-dot-blue   { background: var(--accent); }
+.mc-dot-yellow { background: var(--warning); }
+
+.mc-value {
+  font-size: 32px; font-weight: 300; line-height: 1;
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+  color: var(--text-primary); letter-spacing: -0.01em;
+}
+.mc-value.v-red    { color: var(--critical); }
+.mc-value.v-green  { color: var(--normal); }
+.mc-value.v-yellow { color: var(--warning); }
+
+.mc-footer {
+  margin-top: 8px; font-size: 11px; color: var(--text-muted); font-family: var(--mono);
+}
+
+/* ── GRID ────────────────────────────────────────────────────────────────── */
+.grid-2     { display: grid; grid-template-columns: 3fr 2fr; gap: 1px; margin-bottom: 1px; background: var(--border); }
+.grid-equal { display: grid; grid-template-columns: 1fr 1fr;  gap: 1px; margin-bottom: 16px; background: var(--border); }
+
+/* ── TILE — Carbon tile / structured panel ───────────────────────────────── */
+.tile {
+  background: var(--bg-surface);
+}
+.tile-hd {
+  height: 40px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.tile-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.tile-label {
+  font-size: 11px; font-family: var(--mono); color: var(--text-disabled);
+}
+.tile-bd { padding: 16px; }
+
+/* ── HEALTH BARS ─────────────────────────────────────────────────────────── */
+.hb { margin-bottom: 14px; }
+.hb:last-child { margin-bottom: 0; }
+.hb-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.hb-lbl { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+.hb-pct { font-size: 12px; font-family: var(--mono); color: var(--text-primary); }
+.hb-track { height: 3px; background: var(--bg-elevated); }
+.hb-bar   { height: 100%; }
+.hb-separator { height: 1px; background: var(--border); margin: 14px 0; }
+
+/* ── THREAT ROWS ─────────────────────────────────────────────────────────── */
+.thr { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.thr:last-child { border: none; }
+.thr-name { font-size: 12px; color: var(--text-muted); width: 120px; font-family: var(--mono); }
+.thr-track { flex: 1; height: 3px; background: var(--bg-elevated); }
+.thr-fill { height: 100%; }
+.thr-hi { background: var(--critical); }
+.thr-md { background: var(--warning); }
+.thr-lo { background: var(--border-strong); }
+.thr-n { font-size: 11px; font-family: var(--mono); color: var(--text-muted); width: 30px; text-align: right; }
+
+/* ── SEVERITY LEGEND ─────────────────────────────────────────────────────── */
+.sev-grid { display: flex; flex-direction: column; gap: 8px; }
+.sg-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.sg-row:last-child { border: none; }
+.sg-swatch { width: 3px; flex-shrink: 0; }
+.sg-count { font-size: 26px; font-weight: 300; font-family: var(--mono); color: var(--text-primary); line-height: 1; min-width: 48px; }
+.sg-meta {}
+.sg-name { font-size: 12px; font-weight: 600; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.06em; }
+.sg-sub  { font-size: 11px; color: var(--text-muted); margin-top: 1px; font-family: var(--mono); }
+
+/* ── FILTER / TOOLBAR ────────────────────────────────────────────────────── */
+.toolbar {
+  display: flex; align-items: center; gap: 0;
+  margin-bottom: 1px;
+}
+.tb-filter-label { font-size: 12px; color: var(--text-muted); padding: 0 14px 0 0; }
+.tb-seg { display: flex; background: var(--border); gap: 1px; }
+.ts-btn {
+  height: 32px; padding: 0 16px;
+  font-size: 12px; font-weight: 400;
+  background: var(--bg-surface); color: var(--text-muted);
+  border: none; cursor: pointer;
+  font-family: var(--sans);
+  transition: background 0.1s, color 0.1s;
+  white-space: nowrap;
+}
+.ts-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.ts-btn.on {
+  background: var(--accent); color: #fff;
+}
+
+/* ── DATA TABLE ──────────────────────────────────────────────────────────── */
+.data-table-wrap { background: var(--bg-surface); }
+.dt-header {
+  height: 40px; padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.dt-title   { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.dt-summary { font-size: 11px; font-family: var(--mono); color: var(--text-muted); }
+.dt-scroll  { overflow: auto; max-height: 360px; }
+
+table { width: 100%; border-collapse: collapse; }
+thead { position: sticky; top: 0; z-index: 5; background: var(--bg-elevated); }
+th {
+  padding: 10px 12px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--text-disabled); text-align: left; white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+td {
+  padding: 9px 12px;
+  font-size: 12px; color: var(--text-muted);
+  border-bottom: 1px solid rgba(51,51,51,.6);
+  white-space: nowrap; vertical-align: middle;
+  font-family: var(--mono);
+}
+td.c-id   { font-size: 11px; color: var(--text-disabled); }
+td.c-ip   { color: var(--text-primary); font-weight: 400; }
+td.c-ts   { color: var(--text-muted); font-size: 11px; }
+td.c-expl { font-size: 11px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; font-family: var(--sans); color: var(--text-disabled); }
+
+tbody tr:hover td { background: var(--bg-elevated); }
+tbody tr.row-crit td { background: rgba(218,30,40,.04); }
+tbody tr.row-crit:hover td { background: rgba(218,30,40,.08); }
+
+/* Carbon tag / badge */
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 18px; padding: 0 8px;
+  font-size: 11px; font-weight: 400;
+  font-family: var(--mono); letter-spacing: 0.03em;
+}
+.tag-critical { background: var(--critical-dim); color: var(--critical); border: 1px solid rgba(218,30,40,.30); }
+.tag-red      { background: var(--warning-dim);  color: var(--warning);  border: 1px solid rgba(241,194,27,.25); }
+.tag-yellow   { background: rgba(241,194,27,.06); color: rgba(241,194,27,.7); border: 1px solid rgba(241,194,27,.15); }
+.tag-normal   { color: var(--text-disabled); border: 1px solid var(--border); }
+
+/* ── NOTIFICATION BANNER (Carbon notification style) ─────────────────────── */
+.notif-bar {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--critical-bg);
+  border-left: 3px solid var(--critical);
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  font-size: 12px;
+}
+.notif-icon { font-size: 14px; color: var(--critical); }
+.notif-title { font-weight: 600; color: var(--critical); font-size: 12px; }
+.notif-msg { color: var(--text-muted); margin-left: 6px; }
+.notif-close { margin-left: auto; color: var(--text-muted); cursor: pointer; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ── SIDEBAR ─────────────────────────────────────────────────────────── -->
+  <aside class="sidebar">
+
+    <div class="sb-header">
+      <span class="sb-product-name">SMEs Security</span>
+      <span class="sb-product-label">SOC</span>
+    </div>
+
+    <nav class="sb-nav">
+
+      <div class="sb-section">
+        <div class="sb-section-header">Monitor</div>
+        <a class="sb-link active">
+          <span class="sb-link-ico">▣</span>
+          Dashboard
+          <span class="sb-count">67</span>
+        </a>
+        <a class="sb-link">
+          <span class="sb-link-ico">◈</span>
+          Investigation
+        </a>
+        <a class="sb-link">
+          <span class="sb-link-ico">◉</span>
+          User Profiles
+        </a>
+      </div>
+
+      <div class="sb-divider"></div>
+
+      <div class="sb-section">
+        <div class="sb-section-header">Administration</div>
+        <a class="sb-link">
+          <span class="sb-link-ico">⊕</span>
+          User Management
+        </a>
+        <a class="sb-link">
+          <span class="sb-link-ico">≡</span>
+          Audit Trail
+        </a>
+        <a class="sb-link">
+          <span class="sb-link-ico">⊟</span>
+          System Logs
+        </a>
+      </div>
+
+      <div class="sb-divider"></div>
+
+      <div class="sb-section">
+        <div class="sb-section-header">Configuration</div>
+        <a class="sb-link">
+          <span class="sb-link-ico">⊞</span>
+          Thresholds
+        </a>
+        <a class="sb-link">
+          <span class="sb-link-ico">⊠</span>
+          Log Sources
+        </a>
+        <a class="sb-link">
+          <span class="sb-link-ico">↑</span>
+          Upload Dataset
+        </a>
+      </div>
+
+    </nav>
+
+    <div class="sb-footer">
+      <div class="sb-av">A</div>
+      <div>
+        <div class="sb-uname">admin</div>
+        <div class="sb-role">Administrator</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ──────────────────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- topbar -->
+    <div class="topbar">
+      <span class="tb-page-title">Dashboard</span>
+      <span class="tb-slash">/</span>
+      <span class="tb-section">Overview</span>
+      <div class="topbar-right">
+        <div class="tb-stat">
+          <strong>12,450</strong> / 50,000 events
+        </div>
+        <div class="tb-divider"></div>
+        <div class="tb-stat">
+          Last update <strong>02:14:38</strong>
+        </div>
+        <div class="tb-divider"></div>
+        <div class="tb-stat">
+          <div class="tag-live"><span class="live-dot"></span>LIVE</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- critical notification -->
+      <div class="notif-bar">
+        <span class="notif-icon">⚠</span>
+        <span class="notif-title">67 Critical Alerts</span>
+        <span class="notif-msg">require immediate attention — unacknowledged</span>
+        <span class="notif-close">✕</span>
+      </div>
+
+      <!-- METRICS -->
+      <div class="section-lbl">Key Metrics</div>
+      <div class="metrics">
+        <div class="mc mc-green">
+          <div class="mc-overline"><span class="mc-dot mc-dot-green"></span>Packets / sec</div>
+          <div class="mc-value v-green">4,821</div>
+          <div class="mc-footer">network throughput</div>
+        </div>
+        <div class="mc mc-red">
+          <div class="mc-overline"><span class="mc-dot mc-dot-red"></span>Detected Attacks</div>
+          <div class="mc-value v-red">1,204</div>
+          <div class="mc-footer">since monitoring start</div>
+        </div>
+        <div class="mc mc-blue">
+          <div class="mc-overline"><span class="mc-dot mc-dot-blue"></span>CPU Usage</div>
+          <div class="mc-value">38%</div>
+          <div class="mc-footer">api process load</div>
+        </div>
+        <div class="mc mc-red">
+          <div class="mc-overline"><span class="mc-dot mc-dot-red"></span>Critical Alerts</div>
+          <div class="mc-value v-red">67</div>
+          <div class="mc-footer">unacknowledged</div>
+        </div>
+      </div>
+
+      <!-- TRAFFIC + HEALTH -->
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="tile">
+          <div class="tile-hd">
+            <span class="tile-title">Traffic Volume</span>
+            <span class="tile-label">150-event window</span>
+          </div>
+          <div class="tile-bd" style="padding:12px 16px">
+            <canvas id="trafficChart" height="90"></canvas>
+          </div>
+        </div>
+        <div class="tile">
+          <div class="tile-hd"><span class="tile-title">System Health</span></div>
+          <div class="tile-bd">
+            <div class="hb">
+              <div class="hb-row"><span class="hb-lbl">CPU</span><span class="hb-pct" style="color:var(--normal)">38%</span></div>
+              <div class="hb-track"><div class="hb-bar" style="width:38%;background:var(--normal)"></div></div>
+            </div>
+            <div class="hb">
+              <div class="hb-row"><span class="hb-lbl">Memory</span><span class="hb-pct" style="color:var(--warning)">62%</span></div>
+              <div class="hb-track"><div class="hb-bar" style="width:62%;background:var(--warning)"></div></div>
+            </div>
+            <div class="hb">
+              <div class="hb-row"><span class="hb-lbl">Disk I/O</span><span class="hb-pct" style="color:var(--normal)">24%</span></div>
+              <div class="hb-track"><div class="hb-bar" style="width:24%;background:var(--normal)"></div></div>
+            </div>
+            <div class="hb-separator"></div>
+            <div class="hb">
+              <div class="hb-row"><span class="hb-lbl">Replay Progress</span><span class="hb-pct" style="color:var(--interactive)">24.9%</span></div>
+              <div class="hb-track" style="height:6px"><div class="hb-bar" style="width:24.9%;background:var(--accent)"></div></div>
+              <div style="font-size:11px;color:var(--text-disabled);margin-top:6px;font-family:var(--mono)">12,450 of 50,000 events replayed</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- THREATS + SEVERITY -->
+      <div class="grid-equal">
+        <div class="tile">
+          <div class="tile-hd">
+            <span class="tile-title">Threat Distribution</span>
+            <span class="tile-label">by attack type</span>
+          </div>
+          <div class="tile-bd" style="padding-top:10px;padding-bottom:10px">
+            <div class="thr"><div class="thr-name">DDoS</div><div class="thr-track"><div class="thr-fill thr-hi" style="width:87%"></div></div><div class="thr-n">387</div></div>
+            <div class="thr"><div class="thr-name">DoS</div><div class="thr-track"><div class="thr-fill thr-hi" style="width:60%"></div></div><div class="thr-n">268</div></div>
+            <div class="thr"><div class="thr-name">Reconnaissance</div><div class="thr-track"><div class="thr-fill thr-md" style="width:32%"></div></div><div class="thr-n">142</div></div>
+            <div class="thr"><div class="thr-name">Bot</div><div class="thr-track"><div class="thr-fill thr-lo" style="width:22%"></div></div><div class="thr-n">98</div></div>
+            <div class="thr"><div class="thr-name">Password</div><div class="thr-track"><div class="thr-fill thr-lo" style="width:14%"></div></div><div class="thr-n">62</div></div>
+            <div class="thr"><div class="thr-name">XSS</div><div class="thr-track"><div class="thr-fill thr-lo" style="width:9%"></div></div><div class="thr-n">40</div></div>
+          </div>
+        </div>
+        <div class="tile">
+          <div class="tile-hd"><span class="tile-title">Severity Split</span></div>
+          <div class="tile-bd" style="display:flex;align-items:center;gap:24px">
+            <canvas id="sevChart" width="100" height="100" style="flex-shrink:0"></canvas>
+            <div class="sev-grid" style="flex:1">
+              <div class="sg-row">
+                <div class="sg-swatch" style="background:var(--critical);height:44px"></div>
+                <div class="sg-count">67</div>
+                <div class="sg-meta">
+                  <div class="sg-name">Critical</div>
+                  <div class="sg-sub">Immediate action</div>
+                </div>
+              </div>
+              <div class="sg-row">
+                <div class="sg-swatch" style="background:var(--warning);height:38px"></div>
+                <div class="sg-count" style="font-size:22px">17</div>
+                <div class="sg-meta">
+                  <div class="sg-name">Red</div>
+                  <div class="sg-sub">High risk</div>
+                </div>
+              </div>
+              <div class="sg-row">
+                <div class="sg-swatch" style="background:rgba(241,194,27,.4);height:36px"></div>
+                <div class="sg-count" style="font-size:22px">16</div>
+                <div class="sg-meta">
+                  <div class="sg-name">Yellow</div>
+                  <div class="sg-sub">Monitor</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALERTS TABLE -->
+      <div class="toolbar">
+        <span class="tb-filter-label">Filter:</span>
+        <div class="tb-seg">
+          <button class="ts-btn on">All</button>
+          <button class="ts-btn">Critical</button>
+          <button class="ts-btn">Red</button>
+          <button class="ts-btn">Yellow</button>
+          <button class="ts-btn">Open</button>
+          <button class="ts-btn">Acknowledged</button>
+        </div>
+      </div>
+
+      <div class="data-table-wrap">
+        <div class="dt-header">
+          <span class="dt-title">Active Alerts</span>
+          <span class="dt-summary">100 total · 98 open · 1 acknowledged</span>
+        </div>
+        <div class="dt-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Alert ID</th>
+                <th>Timestamp</th>
+                <th>Attack Type</th>
+                <th>Source IP</th>
+                <th>Dest IP</th>
+                <th>Country</th>
+                <th>Severity</th>
+                <th>Risk Score</th>
+                <th>Status</th>
+                <th>Explanation</th>
+              </tr>
+            </thead>
+            <tbody id="alertBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+/* Traffic chart */
+const tData = Array.from({length:60},(_,i)=>3200+Math.sin(i*.4)*800+Math.random()*600);
+new Chart(document.getElementById('trafficChart'),{
+  type:'line',
+  data:{
+    labels: tData.map((_,i)=>i),
+    datasets:[{
+      data: tData,
+      borderColor: '#0f62fe',
+      borderWidth: 1.5,
+      pointRadius: 0,
+      fill: true,
+      backgroundColor: 'rgba(15,98,254,0.06)',
+      tension: 0.3
+    }]
+  },
+  options:{
+    responsive:true,
+    maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{enabled:false} },
+    scales:{
+      x:{display:false},
+      y:{
+        display:true,
+        grid:{ color:'rgba(51,51,51,.7)', drawBorder:false },
+        ticks:{ color:'#525252', font:{family:'IBM Plex Mono',size:9}, maxTicksLimit:4 },
+        border:{ display:false }
+      }
+    },
+    animation:false
+  }
+});
+
+/* Severity donut */
+new Chart(document.getElementById('sevChart'),{
+  type:'doughnut',
+  data:{
+    labels:['Critical','Red','Yellow'],
+    datasets:[{
+      data:[67,17,16],
+      backgroundColor:['#da1e28','#f1c21b','rgba(241,194,27,.30)'],
+      borderWidth:0,
+      hoverOffset:2
+    }]
+  },
+  options:{
+    cutout:'70%',
+    plugins:{ legend:{display:false}, tooltip:{enabled:false} },
+    animation:false
+  }
+});
+
+/* Alert table */
+const attacks  = ['DDoS','DoS','Reconnaissance','Bot','Password Attack','XSS','Port Scan'];
+const countries= ['RU','CN','BR','US','DE','IR','KP','SA'];
+const ips      = ['113.144.90.97','46.17.193.166','220.22.27.14','95.161.221.38','37.243.69.219'];
+const sevs     = ['critical','critical','red','yellow','yellow'];
+const sevL     = ['CRITICAL','CRITICAL','RED','YELLOW','YELLOW'];
+const expls    = [
+  'Score 0.821: ML anomaly (0.94) | off-hours (01:00) | unusual origin (RU)',
+  'Score 0.777: ML anomaly (0.88) | off-hours (23:00)',
+  'Score 0.762: ML anomaly (0.83) | unusual origin (CN)',
+  'Score 0.562: off-hours activity (03:00)',
+  'Score 0.329: elevated risk (0.33)'
+];
+const tb = document.getElementById('alertBody');
+for(let i=0;i<22;i++){
+  const si = Math.min(i, sevs.length-1);
+  const isCrit = sevs[si]==='critical';
+  const score = (0.30+Math.random()*.6).toFixed(3);
+  const tr = document.createElement('tr');
+  if(isCrit) tr.className='row-crit';
+  tr.innerHTML=`
+    <td class="c-id">ALT-${String(i+1).padStart(4,'0')}</td>
+    <td class="c-ts">2023-01-07 ${String(1+i%22).padStart(2,'0')}:${String(i*3%60).padStart(2,'0')}</td>
+    <td>${attacks[i%attacks.length]}</td>
+    <td class="c-ip">${ips[i%ips.length]}</td>
+    <td>10.1.1.${20+i}</td>
+    <td>${countries[i%countries.length]}</td>
+    <td><span class="tag tag-${sevs[si]}">${sevL[si]}</span></td>
+    <td style="color:${isCrit?'var(--critical)':score>.5?'var(--warning)':'var(--text-muted)'}">${score}</td>
+    <td style="color:var(--text-muted)">${i<2?'Open':i===2?'Acknowledged':'Open'}</td>
+    <td class="c-expl">${expls[i%expls.length]}</td>
+  `;
+  tb.appendChild(tr);
+}
+</script>
+</body>
+</html>

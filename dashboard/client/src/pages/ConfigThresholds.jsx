@@ -70,10 +70,10 @@ function TierBar({ cfg }) {
 }
 
 const DEFAULTS = {
-  normal_max: 0.25, yellow_max: 0.50, red_max: 0.75,
-  min_risk_score: 0, max_recent_alerts: 12,
-  ml_weight: 0.50, temporal_weight: 0.30, location_weight: 0.20,
-  if_weight: 0.334, ae_weight: 0.333, rf_weight: 0.333,
+  normal_max: 0.30, yellow_max: 0.50, red_max: 0.75,
+  max_recent_alerts: 12,
+  ml_weight: 0.50, temporal_weight: 0.25, location_weight: 0.25,
+  if_weight: 0.20, ae_weight: 0.20, rf_weight: 0.60,
 };
 
 export default function ConfigThresholds() {
@@ -81,7 +81,6 @@ export default function ConfigThresholds() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved]   = useState(false);
   const [error, setError]   = useState('');
-  const [apply, setApply]   = useState(true);
 
   useEffect(() => {
     apiFetch('/api/config/thresholds')
@@ -116,7 +115,7 @@ export default function ConfigThresholds() {
     try {
       const res = await apiFetch('/api/config/thresholds', {
         method: 'PUT',
-        body: JSON.stringify({ ...cfg, apply }),
+        body: JSON.stringify({ ...cfg }),
       });
       const data = await res.json();
       if (!res.ok) { setError(data.error || 'Save failed'); return; }
@@ -182,9 +181,6 @@ export default function ConfigThresholds() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div className="card" style={{ padding: 24 }}>
             <div className="card-title" style={{ marginBottom: 20 }}>Alert Filters</div>
-            <Slider label="Minimum risk score to generate an alert" name="min_risk_score"
-              value={cfg.min_risk_score} min={0} max={0.5}
-              color="var(--cyan)" onChange={change} />
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-high)' }}>Max recent alerts shown</span>
@@ -198,17 +194,7 @@ export default function ConfigThresholds() {
           </div>
 
           <div className="card" style={{ padding: 24 }}>
-            <div className="card-title" style={{ marginBottom: 14 }}>Apply Settings</div>
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 12, cursor: 'pointer' }}>
-              <input type="checkbox" checked={apply} onChange={e => setApply(e.target.checked)}
-                style={{ accentColor: 'var(--cyan)', width: 16, height: 16, marginTop: 2, flexShrink: 0 }} />
-              <span style={{ fontSize: 13, color: 'var(--text-high)', lineHeight: 1.5 }}>
-                Re-classify all loaded data immediately
-              </span>
-            </label>
-            <p style={{ fontSize: 12, color: 'var(--text-mid)', marginBottom: 18, lineHeight: 1.6 }}>
-              When checked, risk scores are recalculated from the component scores using the new weights, then severity tiers are re-applied to all loaded records.
-            </p>
+            <div className="card-title" style={{ marginBottom: 16 }}>Save</div>
 
             {error && <div className="login-error" style={{ marginBottom: 12 }}>{error}</div>}
             {!error && tierErr && <div style={{ fontSize: 12, color: 'var(--amber)', marginBottom: 12 }}>⚠ {tierErr}</div>}
@@ -235,7 +221,7 @@ export default function ConfigThresholds() {
               >
                 {saving
                   ? <><div className="spinner" style={{ width: 14, height: 14, borderTopColor: 'currentColor' }} />Saving…</>
-                  : saved ? '✓ Saved' : 'Save & Apply'}
+                  : saved ? '✓ Saved' : 'Save'}
               </button>
             </div>
           </div>

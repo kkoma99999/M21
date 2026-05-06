@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  BarChart, Bar, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer,
 } from 'recharts';
 import { apiFetch } from '../utils/api.js';
 
@@ -68,7 +68,6 @@ function ProfileBrowser() {
   return (
     <div className="dashboard">
       <div className="section-div">
-        <span className="section-div-num">UC5</span>
         <span className="section-div-label">IP / Device Profiles</span>
         <span className="section-div-line" />
       </div>
@@ -145,6 +144,7 @@ export default function UserProfile() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState('');
+  const [selectedDay, setSelectedDay] = useState(0); // 0 = Sunday
 
   useEffect(() => {
     if (!ip) return;
@@ -169,7 +169,6 @@ export default function UserProfile() {
   const hourData = HOUR_LABELS.map((label, i) => ({
     label: `${label}h`,
     count: hourMap[i] || 0,
-    isWork: i >= 8 && i <= 18,
   }));
 
   const dayMap = {};
@@ -190,7 +189,7 @@ export default function UserProfile() {
         </button>
         <div>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--green)', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: 2 }}>
-            IP PROFILE — UC5
+            IP PROFILE
           </div>
           <div style={{ fontFamily: 'var(--condensed)', fontSize: 22, fontWeight: 800, letterSpacing: '0.04em', color: 'var(--text-high)', textTransform: 'uppercase' }}>
             {ip}
@@ -201,9 +200,7 @@ export default function UserProfile() {
       {/* Summary stats */}
       <div style={{ display: 'flex', gap: 1, marginBottom: 24 }}>
         <StatBox label="Total Sessions"    value={data.summary.totalSessions.toLocaleString()} />
-        <StatBox label="Working Hours"     value={`${data.summary.workingHoursPct}%`} sub="sessions 08h–18h" />
         <StatBox label="Primary Country"   value={data.summary.primaryCountry} />
-        <StatBox label="Unique Countries"  value={data.summary.uniqueCountries} />
         <StatBox label="Alerts"            value={data.recentAlerts.length} sub="recent anomalies" />
       </div>
 
@@ -222,9 +219,6 @@ export default function UserProfile() {
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div style={{ marginTop: 8, fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text-low)' }}>
-          Working window: <span style={{ color: 'var(--green)' }}>08:00 – 18:00</span> ({data.summary.workingHoursPct}% of activity within baseline hours)
-        </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
@@ -233,13 +227,33 @@ export default function UserProfile() {
           <SectionHead label="Day-of-Week Distribution" />
           <div style={{ height: 140 }}>
             <ResponsiveContainer>
-              <BarChart data={dayData} margin={{ top: 0, right: 0, bottom: 0, left: -30 }}>
+              <BarChart
+                data={dayData}
+                margin={{ top: 0, right: 0, bottom: 0, left: -30 }}
+                onClick={e => { if (e?.activeTooltipIndex != null) setSelectedDay(e.activeTooltipIndex); }}
+                style={{ cursor: 'pointer' }}
+              >
                 <XAxis dataKey="label" tick={{ fontFamily: 'var(--mono)', fontSize: 9, fill: 'var(--text-low)' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontFamily: 'var(--mono)', fontSize: 9, fill: 'var(--text-low)' }} axisLine={false} tickLine={false} />
                 <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="count" radius={0} fill="var(--green)" opacity={0.65} />
+                <Bar dataKey="count" radius={0}
+                  fill="var(--green)"
+                  opacity={0.65}
+                  label={false}
+                >
+                  {dayData.map((_, i) => (
+                    <Cell
+                      key={i}
+                      fill={i === selectedDay ? 'var(--green)' : 'var(--green)'}
+                      opacity={i === selectedDay ? 1 : 0.35}
+                    />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
+          </div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text-low)', marginTop: 6 }}>
+            Click a day to see its hourly breakdown below
           </div>
         </div>
 
@@ -270,10 +284,52 @@ export default function UserProfile() {
         </div>
       </div>
 
+      {/* Hourly breakdown for selected day */}
+      {(() => {
+        const dayHourMap = data.hourlyByDay?.[selectedDay] || {};
+        const dayHourData = HOUR_LABELS.map((label, i) => ({
+          label: `${label}h`,
+          count: dayHourMap[i] || 0,
+        }));
+        const total = dayHourData.reduce((s, h) => s + h.count, 0);
+        return (
+          <div className="card" style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+              <SectionHead label={`Hourly Activity — ${DAY_LABELS[selectedDay]}`} />
+              <div style={{ display: 'flex', gap: 6, marginTop: -14 }}>
+                {DAY_LABELS.map((d, i) => (
+                  <button key={i} onClick={() => setSelectedDay(i)} style={{
+                    fontFamily: 'var(--mono)', fontSize: 10, fontWeight: 700,
+                    padding: '3px 8px', cursor: 'pointer',
+                    background: i === selectedDay ? 'var(--green)' : 'var(--bg-elevated)',
+                    color: i === selectedDay ? '#020904' : 'var(--text-mid)',
+                    border: `1px solid ${i === selectedDay ? 'var(--green)' : 'var(--border)'}`,
+                    letterSpacing: '0.06em',
+                  }}>{d}</button>
+                ))}
+              </div>
+            </div>
+            <div style={{ height: 150 }}>
+              <ResponsiveContainer>
+                <BarChart data={dayHourData} margin={{ top: 0, right: 0, bottom: 0, left: -30 }}>
+                  <XAxis dataKey="label" tick={{ fontFamily: 'var(--mono)', fontSize: 9, fill: 'var(--text-low)' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontFamily: 'var(--mono)', fontSize: 9, fill: 'var(--text-low)' }} axisLine={false} tickLine={false} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Bar dataKey="count" radius={0} fill="var(--green)" opacity={0.75} label={false} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div style={{ marginTop: 8, fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text-low)', textAlign: 'right' }}>
+              {total} flows on {DAY_LABELS[selectedDay]}s
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Approved Behaviors (UFR8) */}
       {data.approvedBehaviors && data.approvedBehaviors.length > 0 && (
         <div className="card" style={{ marginBottom: 16 }}>
-          <SectionHead label="Approved Normal Behaviors (UFR8)" />
+          <SectionHead label="Approved Normal Behaviors" />
           <div className="tbl-scroll">
             <table className="tbl">
               <thead>

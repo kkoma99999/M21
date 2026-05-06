@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Version A — Analyst Workstation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── BLOOMBERG TERMINAL AESTHETIC ───────────────────────────────────────────
+   Dense. Monochromatic. Every pixel earns its place.
+   Inspired by: Bloomberg Terminal, Splunk, old-school SIEM consoles.
+   Font: JetBrains Mono — terminal character without being cliché.
+   Color: Near-black base, white text, ONE accent (#ff4500 = critical only).
+   Density: 10-11px text, 28px row height, zero whitespace waste.
+   ─────────────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg0: #080808;
+  --bg1: #0f0f0f;
+  --bg2: #161616;
+  --bg3: #1e1e1e;
+  --ln:  #2a2a2a;
+  --ln2: #333;
+
+  --t0:  #e8e8e8;
+  --t1:  #999;
+  --t2:  #555;
+  --t3:  #333;
+
+  --cr:  #ff4500;   /* critical — ONLY accent allowed */
+  --cr2: rgba(255,69,0,.12);
+
+  --hi:  #c8ff00;   /* highlight for live values */
+  --hi2: rgba(200,255,0,.07);
+
+  --mono: 'JetBrains Mono', monospace;
+}
+
+html, body { height: 100%; }
+body {
+  font-family: var(--mono);
+  background: var(--bg0);
+  color: var(--t0);
+  font-size: 11px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: var(--bg0); }
+::-webkit-scrollbar-thumb { background: var(--ln2); }
+
+/* ── TOPBAR ─────────────────────────────────────────────────────────────────── */
+.topbar {
+  background: var(--bg0);
+  border-bottom: 1px solid var(--ln);
+  height: 32px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 0;
+  position: sticky; top: 0; z-index: 100;
+}
+.topbar-brand {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.16em;
+  color: var(--t0); text-transform: uppercase;
+  padding-right: 14px;
+  border-right: 1px solid var(--ln);
+  margin-right: 14px;
+}
+.topbar-brand span { color: var(--cr); }
+.topbar-nav { display: flex; }
+.topbar-nav a {
+  padding: 0 10px; height: 32px;
+  display: flex; align-items: center;
+  font-size: 10px; font-weight: 500; letter-spacing: 0.10em;
+  color: var(--t2); text-decoration: none; text-transform: uppercase;
+  border-right: 1px solid var(--ln);
+  transition: color 0.1s, background 0.1s;
+}
+.topbar-nav a:hover { color: var(--t0); background: var(--bg2); }
+.topbar-nav a.active { color: var(--hi); background: var(--hi2); }
+.topbar-right {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 0;
+}
+.topbar-right .pill {
+  padding: 0 10px; height: 32px;
+  display: flex; align-items: center; gap: 6px;
+  font-size: 10px; letter-spacing: 0.08em;
+  border-left: 1px solid var(--ln);
+}
+.live-blink {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--hi);
+  animation: blink 1.4s step-end infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* ── LAYOUT ──────────────────────────────────────────────────────────────────── */
+.wrap { max-width: 1600px; margin: 0 auto; padding: 0 14px 20px; }
+
+/* ── METRICS STRIP ────────────────────────────────────────────────────────────── */
+.metrics-strip {
+  display: flex;
+  border-bottom: 1px solid var(--ln);
+  background: var(--bg1);
+}
+.metric-cell {
+  flex: 1;
+  padding: 10px 14px;
+  border-right: 1px solid var(--ln);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.metric-cell:last-child { border-right: none; }
+.metric-key {
+  font-size: 9px; font-weight: 600; letter-spacing: 0.16em;
+  color: var(--t2); text-transform: uppercase;
+}
+.metric-val {
+  font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+  color: var(--t0); font-variant-numeric: tabular-nums; line-height: 1;
+}
+.metric-val.hot { color: var(--cr); }
+.metric-sub { font-size: 9px; color: var(--t2); letter-spacing: 0.06em; }
+
+/* ── SECTION HEADER ──────────────────────────────────────────────────────────── */
+.sec {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 0 5px;
+  border-bottom: 1px solid var(--ln);
+  margin-top: 10px;
+}
+.sec-tag {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.18em;
+  color: var(--t3); text-transform: uppercase;
+  padding: 1px 5px; border: 1px solid var(--ln2);
+}
+.sec-label {
+  font-size: 9.5px; font-weight: 600; letter-spacing: 0.14em;
+  color: var(--t2); text-transform: uppercase;
+}
+.sec-line { flex: 1; height: 1px; background: var(--ln); }
+.sec-right { font-size: 9px; color: var(--t3); letter-spacing: 0.06em; }
+
+/* ── DUAL PANEL ──────────────────────────────────────────────────────────────── */
+.dual { display: grid; grid-template-columns: 2fr 1fr; gap: 1px; background: var(--ln); margin-top: 1px; }
+.panel { background: var(--bg1); }
+.panel-head {
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--ln);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.panel-title { font-size: 9.5px; font-weight: 600; letter-spacing: 0.12em; color: var(--t2); text-transform: uppercase; }
+.panel-meta { font-size: 9px; color: var(--t3); }
+.panel-body { padding: 10px 14px; }
+
+/* ── CHART CANVAS ────────────────────────────────────────────────────────────── */
+canvas { display: block; }
+
+/* ── THREAT TABLE ─────────────────────────────────────────────────────────────── */
+.threat-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--ln);
+}
+.threat-row:last-child { border-bottom: none; }
+.threat-name { font-size: 10px; color: var(--t1); width: 110px; flex-shrink: 0; }
+.threat-bar-wrap { flex: 1; height: 6px; background: var(--bg3); }
+.threat-bar { height: 100%; background: var(--t3); transition: width 0.4s; }
+.threat-bar.crit { background: var(--cr); }
+.threat-count { font-size: 9px; color: var(--t2); width: 36px; text-align: right; flex-shrink: 0; }
+.threat-pct { font-size: 9px; color: var(--t3); width: 32px; text-align: right; flex-shrink: 0; }
+
+/* ── ALERTS TABLE ────────────────────────────────────────────────────────────── */
+.tbl-wrap { overflow: auto; max-height: 380px; margin-top: 1px; }
+table { width: 100%; border-collapse: collapse; background: var(--bg1); }
+thead {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--bg0);
+  border-bottom: 2px solid var(--cr);
+}
+th {
+  padding: 6px 10px;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--t3); text-align: left; white-space: nowrap;
+}
+td {
+  padding: 5px 10px;
+  font-size: 10px; color: var(--t1);
+  border-bottom: 1px solid var(--ln);
+  white-space: nowrap; vertical-align: middle;
+}
+td.id { color: var(--t3); font-size: 9.5px; }
+td.ip { color: var(--t0); font-weight: 500; }
+td.attack { color: var(--t1); }
+td.score { font-weight: 600; font-variant-numeric: tabular-nums; }
+td.expl { max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--t2); font-size: 9.5px; }
+tbody tr:hover td { background: var(--bg2); }
+
+/* SEV */
+.sev { display: inline-block; padding: 1px 5px; font-size: 9px; font-weight: 700; letter-spacing: 0.10em; }
+.sev-critical { background: var(--cr2); color: var(--cr); border: 1px solid rgba(255,69,0,.3); }
+.sev-red    { color: #e09000; border: 1px solid rgba(224,144,0,.25); }
+.sev-yellow { color: #888; }
+.sev-normal { color: var(--t3); }
+
+/* row tints */
+tbody tr.row-crit td { background: rgba(255,69,0,.04); }
+tbody tr.row-crit:hover td { background: rgba(255,69,0,.09); }
+
+/* ── STATUS LINE ──────────────────────────────────────────────────────────────── */
+.statusbar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: 20px;
+  background: var(--bg0);
+  border-top: 1px solid var(--ln);
+  display: flex; align-items: center;
+  padding: 0 14px;
+  gap: 0;
+  font-size: 9px; color: var(--t3);
+}
+.statusbar .seg { padding: 0 10px; border-right: 1px solid var(--ln); }
+.statusbar .seg:first-child { padding-left: 0; }
+.statusbar .seg.hi { color: var(--hi); }
+
+/* page has statusbar */
+body { padding-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-brand">SME<span>S</span> // SOC</div>
+  <nav class="topbar-nav">
+    <a href="#" class="active">DASHBOARD</a>
+    <a href="#">INVESTIGATION</a>
+    <a href="#">PROFILES</a>
+    <a href="#">USERS</a>
+    <a href="#">AUDIT</a>
+    <a href="#">SYS LOGS</a>
+    <a href="#">CONFIG ▾</a>
+  </nav>
+  <div class="topbar-right">
+    <div class="pill"><span class="live-blink"></span> LIVE</div>
+    <div class="pill" style="color:#999">ADMIN · admin</div>
+    <div class="pill" style="color:#555">SIGN OUT</div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- METRICS STRIP -->
+  <div class="metrics-strip">
+    <div class="metric-cell">
+      <div class="metric-key">PKT/S</div>
+      <div class="metric-val">4,821</div>
+      <div class="metric-sub">packets per second</div>
+    </div>
+    <div class="metric-cell">
+      <div class="metric-key">ATTACKS</div>
+      <div class="metric-val hot">1,204</div>
+      <div class="metric-sub">detected since start</div>
+    </div>
+    <div class="metric-cell">
+      <div class="metric-key">CPU</div>
+      <div class="metric-val">38<span style="font-size:13px">%</span></div>
+      <div class="metric-sub">api process load</div>
+    </div>
+    <div class="metric-cell">
+      <div class="metric-key">CRITICAL</div>
+      <div class="metric-val hot">67</div>
+      <div class="metric-sub">active unacknowledged</div>
+    </div>
+    <div class="metric-cell" style="border-right:none">
+      <div class="metric-key">REPLAYED</div>
+      <div class="metric-val">12,450</div>
+      <div class="metric-sub">of 50,000 events</div>
+    </div>
+  </div>
+
+  <!-- TELEMETRY + THREATS -->
+  <div class="sec">
+    <div class="sec-tag">01</div>
+    <div class="sec-label">Network Telemetry</div>
+    <div class="sec-line"></div>
+    <div class="sec-right">AUTO-REFRESH 3s</div>
+  </div>
+
+  <div class="dual">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">Traffic Volume — 150-event window</span>
+        <span class="panel-meta">pkts/s</span>
+      </div>
+      <div class="panel-body">
+        <canvas id="trafficChart" height="80"></canvas>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">Threat Distribution</span>
+        <span class="panel-meta">by attack type</span>
+      </div>
+      <div class="panel-body" style="padding:8px 14px">
+        <div class="threat-row">
+          <div class="threat-name">DDoS</div>
+          <div class="threat-bar-wrap"><div class="threat-bar crit" style="width:87%"></div></div>
+          <div class="threat-count">387</div>
+          <div class="threat-pct">38%</div>
+        </div>
+        <div class="threat-row">
+          <div class="threat-name">DoS</div>
+          <div class="threat-bar-wrap"><div class="threat-bar crit" style="width:60%"></div></div>
+          <div class="threat-count">268</div>
+          <div class="threat-pct">26%</div>
+        </div>
+        <div class="threat-row">
+          <div class="threat-name">Reconnaissance</div>
+          <div class="threat-bar-wrap"><div class="threat-bar" style="width:32%"></div></div>
+          <div class="threat-count">142</div>
+          <div class="threat-pct">14%</div>
+        </div>
+        <div class="threat-row">
+          <div class="threat-name">Bot</div>
+          <div class="threat-bar-wrap"><div class="threat-bar" style="width:22%"></div></div>
+          <div class="threat-count">98</div>
+          <div class="threat-pct">10%</div>
+        </div>
+        <div class="threat-row">
+          <div class="threat-name">Password</div>
+          <div class="threat-bar-wrap"><div class="threat-bar" style="width:14%"></div></div>
+          <div class="threat-count">62</div>
+          <div class="threat-pct">6%</div>
+        </div>
+        <div class="threat-row">
+          <div class="threat-name">XSS</div>
+          <div class="threat-bar-wrap"><div class="threat-bar" style="width:9%"></div></div>
+          <div class="threat-count">40</div>
+          <div class="threat-pct">4%</div>
+        </div>
+        <div class="threat-row">
+          <div class="threat-name">Other</div>
+          <div class="threat-bar-wrap"><div class="threat-bar" style="width:5%"></div></div>
+          <div class="threat-count">22</div>
+          <div class="threat-pct">2%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div class="sec" style="margin-top:10px">
+    <div class="sec-tag">02</div>
+    <div class="sec-label">Active Alerts</div>
+    <div class="sec-line"></div>
+    <div class="sec-right">100 TOTAL · 98 OPEN · 1 ACK · 1 CLOSED</div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>TIMESTAMP</th>
+          <th>ATTACK TYPE</th>
+          <th>SOURCE IP</th>
+          <th>DEST IP</th>
+          <th>PROTO</th>
+          <th>COUNTRY</th>
+          <th>SEV</th>
+          <th>RISK</th>
+          <th>STATUS</th>
+          <th>EXPLANATION</th>
+        </tr>
+      </thead>
+      <tbody id="alertBody"></tbody>
+    </table>
+  </div>
+
+</div><!-- /wrap -->
+
+<!-- STATUSBAR -->
+<div class="statusbar">
+  <div class="seg hi">● LIVE</div>
+  <div class="seg">LAST SYNC: 02:14:38</div>
+  <div class="seg">12,450 / 50,000 EVENTS</div>
+  <div class="seg">NODE v20 · SQLite 3.45 · Vite 5.4</div>
+  <div class="seg" style="margin-left:auto;border-right:none;border-left:1px solid #2a2a2a">Version A — Analyst Workstation Preview</div>
+</div>
+
+<script>
+/* ── TRAFFIC CHART ────────────────────────────────────────────────────────── */
+const tData = Array.from({length:60}, (_,i) => 3200 + Math.sin(i*0.4)*800 + Math.random()*600);
+new Chart(document.getElementById('trafficChart'), {
+  type: 'line',
+  data: {
+    labels: tData.map((_,i)=>i),
+    datasets: [{
+      data: tData,
+      borderColor: '#c8ff00',
+      borderWidth: 1,
+      pointRadius: 0,
+      fill: true,
+      backgroundColor: 'rgba(200,255,0,0.04)',
+      tension: 0.3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+    scales: {
+      x: { display: false },
+      y: {
+        display: true,
+        grid: { color: '#1e1e1e', drawBorder: false },
+        ticks: { color: '#444', font: { family: 'JetBrains Mono', size: 8 }, maxTicksLimit: 4 },
+        border: { display: false },
+      }
+    },
+    animation: false,
+  }
+});
+
+/* ── ALERT ROWS ───────────────────────────────────────────────────────────── */
+const attacks = ['DDoS','DoS','Reconnaissance','Bot','Password','xss','Scanning','Normal'];
+const countries = ['RU','CN','BR','US','DE','IR','KP','SA','AE'];
+const ips = ['113.144.90.97','46.17.193.166','220.22.27.14','95.161.221.38','37.243.69.219','206.151.154.16','77.69.255.55','84.235.109.199'];
+const sevs = ['CRITICAL','CRITICAL','RED','YELLOW'];
+const statuses = ['Open','Open','Open','Acknowledged'];
+const expls = [
+  'Score 0.821: ML anomaly (0.94) | off-hours activity (01:00) | unusual origin (RU)',
+  'Score 0.777: ML anomaly (0.88) | off-hours activity (23:00)',
+  'Score 0.762: ML anomaly (0.83) | unusual origin (CN)',
+  'Score 0.562: off-hours activity (03:00) | unusual origin (IR)',
+  'Score 0.540: ML anomaly (0.71)',
+  'Score 0.329: elevated risk score (0.33)',
+];
+
+const tbody = document.getElementById('alertBody');
+for(let i=0;i<22;i++){
+  const sev = sevs[Math.min(i,3)] || (Math.random()>.7?'RED':'YELLOW');
+  const isCrit = sev==='CRITICAL';
+  const atk = attacks[Math.floor(Math.random()*7)];
+  const score = (0.35 + Math.random()*0.55).toFixed(3);
+  const ip = ips[i%ips.length];
+  const cty = countries[i%countries.length];
+  const status = i<2?'Open':(i===2?'Acknowledged':'Open');
+  const expl = expls[i%expls.length];
+  const tr = document.createElement('tr');
+  if(isCrit) tr.className='row-crit';
+  tr.innerHTML = `
+    <td class="id">ALT-${String(i+1).padStart(4,'0')}</td>
+    <td>2023-01-07 ${String(1+i%22).padStart(2,'0')}:${String(i*3%60).padStart(2,'0')}:00</td>
+    <td class="attack">${atk}</td>
+    <td class="ip">${ip}</td>
+    <td>10.1.1.${20+i}</td>
+    <td>${['TCP','UDP','ICMP'][i%3]}</td>
+    <td>${cty}</td>
+    <td><span class="sev sev-${sev.toLowerCase()}">${sev}</span></td>
+    <td class="score" style="color:${isCrit?'var(--cr)':score>0.5?'#e09000':'#666'}">${score}</td>
+    <td style="color:${status==='Open'?'#777':'#444'}">${status}</td>
+    <td class="expl">${expl}</td>
+  `;
+  tbody.appendChild(tr);
+}
+</script>
+</body>
+</html>

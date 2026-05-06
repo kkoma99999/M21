@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Version B — Clean Minimal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── LINEAR / NOTION CALM AESTHETIC ─────────────────────────────────────────
+   Light theme. Type does all the hierarchy work.
+   No borders on cards — whitespace and shadow depth instead.
+   ONE accent: #dc2626 (red) for critical only.
+   Font: DM Sans (crisp, modern, not overused) + DM Mono for data.
+   Layout: Comfortable padding, 8px grid, breathing room.
+   ─────────────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:    #f6f7f9;
+  --surf:  #ffffff;
+  --surf2: #f0f2f5;
+  --surf3: #e8ebef;
+  --ln:    #e2e5ea;
+  --ln2:   #d0d4da;
+
+  --t0:  #0f1117;
+  --t1:  #3d4451;
+  --t2:  #7a8394;
+  --t3:  #b0b8c4;
+
+  --red:  #dc2626;   /* critical ONLY */
+  --red2: rgba(220,38,38,.06);
+  --red3: rgba(220,38,38,.14);
+
+  --sans: 'DM Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+
+html, body { height: 100%; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--t0);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--ln2); border-radius: 2px; }
+
+/* ── HEADER ──────────────────────────────────────────────────────────────────── */
+.header {
+  background: var(--surf);
+  border-bottom: 1px solid var(--ln);
+  height: 52px;
+  display: flex; align-items: center;
+  padding: 0 28px;
+  gap: 32px;
+  position: sticky; top: 0; z-index: 100;
+}
+.brand {
+  font-size: 13px; font-weight: 600; letter-spacing: -0.01em;
+  color: var(--t0); white-space: nowrap;
+}
+.brand-dot { color: var(--red); }
+nav { display: flex; align-items: center; gap: 2px; }
+nav a {
+  padding: 5px 10px; border-radius: 5px;
+  font-size: 12.5px; font-weight: 500;
+  color: var(--t2); text-decoration: none;
+  transition: color 0.12s, background 0.12s;
+}
+nav a:hover { color: var(--t0); background: var(--surf2); }
+nav a.active { color: var(--t0); background: var(--surf2); font-weight: 600; }
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.live-chip {
+  display: flex; align-items: center; gap: 5px;
+  padding: 4px 9px; border-radius: 20px;
+  background: rgba(220,38,38,.06);
+  font-size: 11px; font-weight: 500; color: var(--red);
+}
+.live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--red); animation: pulse 2s ease infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.4)} }
+.user-chip {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; font-weight: 500; color: var(--t1);
+}
+.avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--surf3);
+  border: 1px solid var(--ln2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 600; color: var(--t2);
+}
+
+/* ── WRAP ─────────────────────────────────────────────────────────────────────── */
+.wrap { max-width: 1440px; margin: 0 auto; padding: 24px 28px 40px; }
+
+/* ── PAGE TITLE ──────────────────────────────────────────────────────────────── */
+.page-head { margin-bottom: 24px; }
+.page-title { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: var(--t0); }
+.page-sub { font-size: 12px; color: var(--t2); margin-top: 2px; font-family: var(--mono); }
+
+/* ── METRIC CARDS ─────────────────────────────────────────────────────────────── */
+.metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+.mc {
+  background: var(--surf);
+  border-radius: 8px;
+  padding: 20px 20px 18px;
+  border: 1px solid var(--ln);
+}
+.mc-label { font-size: 11.5px; font-weight: 500; color: var(--t2); text-transform: uppercase; letter-spacing: 0.06em; }
+.mc-val {
+  font-size: 30px; font-weight: 600; letter-spacing: -0.03em;
+  color: var(--t0); margin: 6px 0 4px;
+  font-family: var(--mono); font-variant-numeric: tabular-nums; line-height: 1;
+}
+.mc-val.alert { color: var(--red); }
+.mc-trend { font-size: 11px; color: var(--t3); }
+
+/* ── GRID ──────────────────────────────────────────────────────────────────────── */
+.grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px; }
+.grid-2-even { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+
+/* ── CARD ──────────────────────────────────────────────────────────────────────── */
+.card {
+  background: var(--surf);
+  border-radius: 8px;
+  border: 1px solid var(--ln);
+  overflow: hidden;
+}
+.card-head {
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid var(--ln);
+  display: flex; justify-content: space-between; align-items: baseline;
+}
+.card-title { font-size: 12px; font-weight: 600; color: var(--t0); }
+.card-meta { font-size: 11px; color: var(--t3); font-family: var(--mono); }
+.card-body { padding: 16px 20px; }
+
+/* ── THREAT LIST ─────────────────────────────────────────────────────────────── */
+.thr-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--ln);
+}
+.thr-row:last-child { border: none; }
+.thr-name { font-size: 12px; color: var(--t1); width: 120px; }
+.thr-bar-bg { flex: 1; height: 4px; background: var(--surf3); border-radius: 2px; overflow: hidden; }
+.thr-bar-fill { height: 100%; background: var(--ln2); border-radius: 2px; }
+.thr-bar-fill.high { background: var(--red); }
+.thr-n { font-size: 11px; font-family: var(--mono); color: var(--t2); width: 32px; text-align: right; }
+
+/* ── HEALTH METERS ────────────────────────────────────────────────────────────── */
+.hm { margin-bottom: 14px; }
+.hm:last-child { margin-bottom: 0; }
+.hm-top { display: flex; justify-content: space-between; margin-bottom: 5px; }
+.hm-label { font-size: 12px; color: var(--t1); font-weight: 500; }
+.hm-pct { font-size: 12px; font-family: var(--mono); color: var(--t0); font-weight: 500; }
+.hm-track { height: 4px; background: var(--surf3); border-radius: 2px; overflow: hidden; }
+.hm-fill { height: 100%; border-radius: 2px; transition: width 0.4s; }
+
+/* ── ALERTS TABLE ─────────────────────────────────────────────────────────────── */
+.tbl-scroll { overflow: auto; max-height: 400px; }
+table { width: 100%; border-collapse: collapse; }
+thead {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--surf);
+}
+th {
+  padding: 10px 14px 9px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
+  color: var(--t2); text-align: left; white-space: nowrap;
+  border-bottom: 1px solid var(--ln2);
+}
+td {
+  padding: 9px 14px;
+  font-size: 12px;
+  color: var(--t1);
+  border-bottom: 1px solid var(--ln);
+  white-space: nowrap; vertical-align: middle;
+  font-family: var(--mono);
+}
+td.id { font-size: 11px; color: var(--t3); }
+td.src { color: var(--t0); font-weight: 500; }
+td.expl { font-size: 11px; color: var(--t2); max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--sans); }
+tbody tr:hover td { background: var(--surf2); }
+
+/* SEV CHIPS */
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; font-family: var(--sans); }
+.chip-critical { background: var(--red2); color: var(--red); border: 1px solid var(--red3); }
+.chip-red    { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+.chip-yellow { background: #fefce8; color: #a16207; border: 1px solid #fde68a; }
+.chip-normal { background: var(--surf2); color: var(--t2); border: 1px solid var(--ln); }
+
+/* crit row */
+tbody tr.crit-row td { background: rgba(220,38,38,.025); }
+tbody tr.crit-row:hover td { background: rgba(220,38,38,.05); }
+
+/* ── SECTION LABEL ────────────────────────────────────────────────────────────── */
+.sec-label {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--t3); margin-bottom: 10px; margin-top: 4px;
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">SMEs Security<span class="brand-dot"> ·</span></div>
+  <nav>
+    <a href="#" class="active">Dashboard</a>
+    <a href="#">Investigation</a>
+    <a href="#">Profiles</a>
+    <a href="#">Users</a>
+    <a href="#">Audit</a>
+    <a href="#">Config</a>
+  </nav>
+  <div class="header-right">
+    <div class="live-chip"><span class="live-dot"></span>Live</div>
+    <div class="user-chip">
+      <div class="avatar">AD</div>
+      <span>admin</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="page-head">
+    <div class="page-title">Operations Overview</div>
+    <div class="page-sub">Last updated 02:14:38 · 12,450 / 50,000 events replayed</div>
+  </div>
+
+  <!-- METRICS -->
+  <div class="metrics">
+    <div class="mc">
+      <div class="mc-label">Packets / sec</div>
+      <div class="mc-val">4,821</div>
+      <div class="mc-trend">Network throughput</div>
+    </div>
+    <div class="mc">
+      <div class="mc-label">Detected Attacks</div>
+      <div class="mc-val alert">1,204</div>
+      <div class="mc-trend">Since monitoring start</div>
+    </div>
+    <div class="mc">
+      <div class="mc-label">CPU Usage</div>
+      <div class="mc-val">38%</div>
+      <div class="mc-trend">API process</div>
+    </div>
+    <div class="mc">
+      <div class="mc-label">Critical Alerts</div>
+      <div class="mc-val alert">67</div>
+      <div class="mc-trend">Unacknowledged</div>
+    </div>
+  </div>
+
+  <!-- TRAFFIC + HEALTH -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Traffic Volume</span>
+        <span class="card-meta">150-event window · pkts/s</span>
+      </div>
+      <div class="card-body" style="padding:12px 16px">
+        <canvas id="trafficChart" height="72"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">System Health</span>
+      </div>
+      <div class="card-body">
+        <div class="hm">
+          <div class="hm-top"><span class="hm-label">CPU</span><span class="hm-pct">38%</span></div>
+          <div class="hm-track"><div class="hm-fill" style="width:38%;background:#4ade80"></div></div>
+        </div>
+        <div class="hm">
+          <div class="hm-top"><span class="hm-label">Memory</span><span class="hm-pct">62%</span></div>
+          <div class="hm-track"><div class="hm-fill" style="width:62%;background:#facc15"></div></div>
+        </div>
+        <div class="hm">
+          <div class="hm-top"><span class="hm-label">Disk</span><span class="hm-pct">24%</span></div>
+          <div class="hm-track"><div class="hm-fill" style="width:24%;background:#4ade80"></div></div>
+        </div>
+        <div class="hm" style="margin-top:16px">
+          <div class="hm-top" style="margin-bottom:2px">
+            <span class="hm-label">Replay Progress</span>
+            <span class="hm-pct" style="font-size:11px;color:var(--t2)">12,450 / 50,000</span>
+          </div>
+          <div class="hm-track" style="height:6px">
+            <div class="hm-fill" style="width:24.9%;background:var(--ln2)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- THREATS + DONUT -->
+  <div class="grid-2-even">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Threat Breakdown</span>
+        <span class="card-meta">by attack type</span>
+      </div>
+      <div class="card-body" style="padding-top:8px;padding-bottom:8px">
+        <div class="thr-row"><div class="thr-name">DDoS</div><div class="thr-bar-bg"><div class="thr-bar-fill high" style="width:87%"></div></div><div class="thr-n">387</div></div>
+        <div class="thr-row"><div class="thr-name">DoS</div><div class="thr-bar-bg"><div class="thr-bar-fill high" style="width:60%"></div></div><div class="thr-n">268</div></div>
+        <div class="thr-row"><div class="thr-name">Reconnaissance</div><div class="thr-bar-bg"><div class="thr-bar-fill" style="width:32%"></div></div><div class="thr-n">142</div></div>
+        <div class="thr-row"><div class="thr-name">Bot</div><div class="thr-bar-bg"><div class="thr-bar-fill" style="width:22%"></div></div><div class="thr-n">98</div></div>
+        <div class="thr-row"><div class="thr-name">Password Attack</div><div class="thr-bar-bg"><div class="thr-bar-fill" style="width:14%"></div></div><div class="thr-n">62</div></div>
+        <div class="thr-row"><div class="thr-name">XSS</div><div class="thr-bar-bg"><div class="thr-bar-fill" style="width:9%"></div></div><div class="thr-n">40</div></div>
+        <div class="thr-row"><div class="thr-name">Other</div><div class="thr-bar-bg"><div class="thr-bar-fill" style="width:5%"></div></div><div class="thr-n">22</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Severity Distribution</span>
+      </div>
+      <div class="card-body" style="display:flex;align-items:center;justify-content:center;gap:32px;padding:20px">
+        <canvas id="sevChart" width="120" height="120" style="flex-shrink:0"></canvas>
+        <div style="display:flex;flex-direction:column;gap:10px;min-width:100px">
+          <div style="display:flex;align-items:center;gap:8px"><div style="width:10px;height:10px;border-radius:2px;background:var(--red)"></div><div style="font-size:12px;color:var(--t1)">Critical <span style="font-family:var(--mono);font-size:11px;color:var(--t0);font-weight:500">67</span></div></div>
+          <div style="display:flex;align-items:center;gap:8px"><div style="width:10px;height:10px;border-radius:2px;background:#c2410c"></div><div style="font-size:12px;color:var(--t1)">Red <span style="font-family:var(--mono);font-size:11px;color:var(--t0);font-weight:500">17</span></div></div>
+          <div style="display:flex;align-items:center;gap:8px"><div style="width:10px;height:10px;border-radius:2px;background:#a16207"></div><div style="font-size:12px;color:var(--t1)">Yellow <span style="font-family:var(--mono);font-size:11px;color:var(--t0);font-weight:500">16</span></div></div>
+          <div style="display:flex;align-items:center;gap:8px"><div style="width:10px;height:10px;border-radius:2px;background:var(--surf3)"></div><div style="font-size:12px;color:var(--t1)">Normal <span style="font-family:var(--mono);font-size:11px;color:var(--t0);font-weight:500">—</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div class="sec-label">Active Alerts</div>
+  <div class="card">
+    <div class="tbl-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Timestamp</th>
+            <th>Attack Type</th>
+            <th>Source IP</th>
+            <th>Dest IP</th>
+            <th>Country</th>
+            <th>Severity</th>
+            <th>Risk Score</th>
+            <th>Status</th>
+            <th>Explanation</th>
+          </tr>
+        </thead>
+        <tbody id="alertBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* Traffic chart */
+const tData = Array.from({length:60}, (_,i) => 3200 + Math.sin(i*0.4)*800 + Math.random()*600);
+new Chart(document.getElementById('trafficChart'), {
+  type: 'line',
+  data: {
+    labels: tData.map((_,i)=>i),
+    datasets: [{
+      data: tData,
+      borderColor: '#94a3b8',
+      borderWidth: 1.5,
+      pointRadius: 0,
+      fill: true,
+      backgroundColor: 'rgba(148,163,184,0.06)',
+      tension: 0.4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+    scales: {
+      x: { display: false },
+      y: {
+        display: true,
+        grid: { color: '#f0f2f5', drawBorder: false },
+        ticks: { color: '#b0b8c4', font: { family: 'DM Mono', size: 9 }, maxTicksLimit: 3 },
+        border: { display: false },
+      }
+    },
+    animation: false,
+  }
+});
+
+/* Severity donut */
+new Chart(document.getElementById('sevChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Critical','Red','Yellow'],
+    datasets: [{
+      data: [67, 17, 16],
+      backgroundColor: ['#dc2626','#c2410c','#a16207'],
+      borderWidth: 0,
+      hoverOffset: 2,
+    }]
+  },
+  options: {
+    cutout: '72%',
+    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+    animation: false,
+  }
+});
+
+/* Alert rows */
+const attacks = ['DDoS','DoS','Reconnaissance','Bot','Password','XSS','Scanning'];
+const countries = ['RU','CN','BR','US','DE','IR','KP','SA'];
+const ips = ['113.144.90.97','46.17.193.166','220.22.27.14','95.161.221.38','37.243.69.219'];
+const sevMap = ['critical','critical','red','yellow','yellow'];
+const sevLabel = ['CRITICAL','CRITICAL','RED','YELLOW','YELLOW'];
+const expls = [
+  'Score 0.821: ML anomaly (0.94) | off-hours (01:00) | unusual origin (RU)',
+  'Score 0.777: ML anomaly (0.88) | off-hours (23:00)',
+  'Score 0.762: ML anomaly (0.83) | unusual origin (CN)',
+  'Score 0.562: off-hours activity (03:00)',
+  'Score 0.329: elevated risk (0.33)',
+];
+const tbody = document.getElementById('alertBody');
+for(let i=0;i<20;i++){
+  const si = Math.min(i, sevMap.length-1);
+  const isCrit = sevMap[si]==='critical';
+  const score = (0.30+Math.random()*0.6).toFixed(3);
+  const tr = document.createElement('tr');
+  if(isCrit) tr.className='crit-row';
+  tr.innerHTML = `
+    <td class="id">ALT-${String(i+1).padStart(4,'0')}</td>
+    <td>2023-01-07 ${String(1+i%22).padStart(2,'0')}:${String(i*3%60).padStart(2,'0')}</td>
+    <td>${attacks[i%attacks.length]}</td>
+    <td class="src">${ips[i%ips.length]}</td>
+    <td>10.1.1.${20+i}</td>
+    <td>${countries[i%countries.length]}</td>
+    <td><span class="chip chip-${sevMap[si]}">${sevLabel[si]}</span></td>
+    <td style="color:var(--t0);font-weight:500">${score}</td>
+    <td style="color:var(--t2)">${i<2?'Open':i===2?'Acknowledged':'Open'}</td>
+    <td class="expl">${expls[i%expls.length]}</td>
+  `;
+  tbody.appendChild(tr);
+}
+</script>
+</body>
+</html>

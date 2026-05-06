@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Search } from 'lucide-react';
 import { apiFetch } from '../utils/api.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -453,6 +454,16 @@ export default function AlertInvestigation() {
     setAlerts(prev => prev.map(a => a.alertId === id ? { ...a, [field]: value } : a));
   }
 
+  async function updateAlertStatus(alert, newStatus) {
+    updateAlert(alert.alertId, 'status', newStatus);
+    try {
+      await apiFetch(`/api/investigation/${alert.alertId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: newStatus, notes: alert.notes }),
+      });
+    } catch { /**/ }
+  }
+
   async function saveAlert(alert) {
     const id = alert.alertId;
     setSaving(p => ({ ...p, [id]: true }));
@@ -627,8 +638,8 @@ export default function AlertInvestigation() {
         <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 180 }}>
           <span style={{
             position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)',
-            fontSize: 13, color: 'var(--text-low)', pointerEvents: 'none',
-          }}>🔍</span>
+            color: 'var(--text-low)', pointerEvents: 'none', display: 'flex',
+          }}><Search size={14} /></span>
           <input
             value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Search IP, port, attack type…"
@@ -818,7 +829,7 @@ export default function AlertInvestigation() {
                       <select
                         className="sel"
                         value={alert.status}
-                        onChange={e => updateAlert(alert.alertId, 'status', e.target.value)}
+                        onChange={e => updateAlertStatus(alert, e.target.value)}
                         style={{ borderColor: ss.color, color: ss.color, background: ss.bg }}
                       >
                         <option value="Open">Open</option>

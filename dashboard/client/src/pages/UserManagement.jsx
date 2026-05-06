@@ -179,7 +179,6 @@ export default function UserManagement() {
   return (
     <div className="dashboard">
       <div className="section-div">
-        <span className="section-div-num">UC10</span>
         <span className="section-div-label">User Management</span>
         <span className="section-div-line" />
       </div>

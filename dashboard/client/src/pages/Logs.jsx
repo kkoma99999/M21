@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Search } from 'lucide-react';
 import { apiFetch } from '../utils/api.js';
 
 const LEVEL_COLOR = {
@@ -87,8 +88,8 @@ export default function Logs() {
         <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 180, marginLeft: 'auto' }}>
           <span style={{
             position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)',
-            fontSize: 13, color: 'var(--text-low)', pointerEvents: 'none',
-          }}>🔍</span>
+            color: 'var(--text-low)', pointerEvents: 'none', display: 'flex',
+          }}><Search size={14} /></span>
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
