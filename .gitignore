@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/soc.db
+data/.jwt_secret
+data/uploads/
+data/training_logs/
+*.log
+.env
