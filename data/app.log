@@ -412,3 +412,37 @@
 2026-05-06T18:29:31.531Z [INFO ] Streaming started by "admin"
 2026-05-06T18:31:35.652Z [INFO ] Alert "ALT-0022" updated to "Open" by "admin"
 2026-05-06T18:31:36.719Z [INFO ] Alert "ALT-0021" updated to "Closed" by "admin"
+2026-05-06T18:39:53.967Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T18:39:55.909Z [INFO ] CSV loaded: 50000 rows (5872 threats)
+2026-05-06T18:39:55.909Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T18:39:55.953Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T18:40:20.757Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T18:40:22.613Z [INFO ] CSV loaded: 50000 rows (5872 threats)
+2026-05-06T18:40:22.614Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T18:40:22.658Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T18:40:22.661Z [INFO ] API server started on port 3001
+2026-05-06T18:40:44.058Z [INFO ] Streaming started by "admin"
+2026-05-06T18:41:48.688Z [INFO ] Thresholds saved by "admin"
+2026-05-06T18:42:57.037Z [INFO ] Thresholds saved by "admin"
+2026-05-06T18:44:04.520Z [INFO ] Behavior for "118.104.176.180" (JP, hour=1) approved as normal by "admin"
+2026-05-06T18:44:04.536Z [INFO ] Alert "ALT-0025" updated to "Acknowledged" by "admin"
+2026-05-06T18:44:13.072Z [INFO ] Behavior for "154.71.116.215" (BR, hour=3) approved as normal by "admin"
+2026-05-06T18:44:13.083Z [INFO ] Alert "ALT-0027" updated to "Acknowledged" by "admin"
+2026-05-06T18:44:17.125Z [INFO ] Behavior for "154.71.116.215" (BR, hour=3) approved as normal by "admin"
+2026-05-06T18:44:19.738Z [INFO ] Behavior for "154.71.116.215" (BR, hour=3) approved as normal by "admin"
+2026-05-06T18:44:23.970Z [INFO ] Behavior for "154.71.116.215" (BR, hour=3) approved as normal by "admin"
+2026-05-06T18:44:23.982Z [INFO ] Alert "ALT-0027" updated to "Acknowledged" by "admin"
+2026-05-06T18:44:28.069Z [INFO ] Alert "ALT-0027" updated to "Acknowledged" by "admin"
+2026-05-06T18:44:38.457Z [INFO ] Alert "ALT-0027" updated to "Acknowledged" by "admin"
+2026-05-06T18:44:39.931Z [INFO ] Behavior for "154.71.116.215" (BR, hour=3) approved as normal by "admin"
+2026-05-06T18:45:11.086Z [INFO ] Behavior for "37.243.52.231" (SA, hour=11) approved as normal by "admin"
+2026-05-06T18:45:11.101Z [INFO ] Alert "ALT-0028" updated to "Acknowledged" by "admin"
+2026-05-06T18:45:16.144Z [INFO ] Behavior for "37.243.52.231" (SA, hour=11) approved as normal by "admin"
+2026-05-06T18:45:17.142Z [INFO ] Alert "ALT-0028" updated to "Acknowledged" by "admin"
+2026-05-06T18:46:12.527Z [INFO ] Thresholds saved by "admin"
+2026-05-06T21:40:19.428Z [INFO ] Loading CSV (first 55000 rows)…
+2026-05-06T21:40:21.215Z [INFO ] CSV loaded: 50000 rows (6051 threats)
+2026-05-06T21:40:21.216Z [INFO ] Building user/device profiles from CSV data…
+2026-05-06T21:40:21.260Z [INFO ] Profiles built for 1042 IPs
+2026-05-06T21:40:21.264Z [INFO ] API server started on port 3001
+2026-05-06T21:40:26.001Z [INFO ] Streaming started by "admin"

@@ -724,17 +724,20 @@ app.get('/api/profiles/ip/:ip', requireAuth, (req, res) => {
 
   // Recent alerts involving this IP
   const recentAlerts = csvData
-    .filter(r => (r.Source_IP || r.IPV4_SRC_ADDR) === ip && r.Severity !== 'NORMAL')
+    .filter(r => (r.Source_IP || r.IPV4_SRC_ADDR) === ip && normSev(null, calcScore(r)) !== 'NORMAL')
     .slice(0, 10)
-    .map(r => ({
-      timestamp:   r.Timestamp,
-      attackType:  r.Attack_Type,
-      severity:    r.Severity,
-      riskScore:   Math.round(r._score * 1000) / 1000,
-      country:     r.SRC_COUNTRY || '',
-      hour:        r.HOUR,
-      explanation: r.Explanation,
-    }));
+    .map(r => {
+      const score = calcScore(r);
+      return {
+        timestamp:   r.Timestamp,
+        attackType:  r.Attack_Type,
+        severity:    normSev(null, score),
+        riskScore:   Math.round(score * 1000) / 1000,
+        country:     r.SRC_COUNTRY || '',
+        hour:        r.HOUR,
+        explanation: r.Explanation,
+      };
+    });
 
   const totalSessions = hourly.reduce((s, h) => s + h.total, 0);
 
@@ -853,38 +856,43 @@ app.get('/api/dashboard', requireAuth, (_req, res) => {
   const last20    = seen.slice(-20);
 
   const sev = { NORMAL: 0, YELLOW: 0, RED: 0, CRITICAL: 0 };
-  seen.forEach(r => { if (sev[r.Severity] !== undefined) sev[r.Severity]++; });
-  const totalThreats = sev.YELLOW + sev.RED + sev.CRITICAL;
-
   const typeCounts = {};
   seen.forEach(r => {
-    if (r.Severity === 'NORMAL') return;
-    const t = r.Attack_Type || 'Unknown';
-    typeCounts[t] = (typeCounts[t] || 0) + 1;
+    const sv = normSev(null, calcScore(r));
+    if (sev[sv] !== undefined) sev[sv]++;
+    if (sv !== 'NORMAL') {
+      const t = r.Attack_Type || 'Unknown';
+      typeCounts[t] = (typeCounts[t] || 0) + 1;
+    }
   });
+  const totalThreats = sev.YELLOW + sev.RED + sev.CRITICAL;
+
   const sorted7 = Object.entries(typeCounts).sort((a,b) => b[1]-a[1]);
   const top7    = sorted7.slice(0,7).map(([name,value]) => ({ name, value }));
   const other   = sorted7.slice(7).reduce((s,[,v]) => s+v, 0);
   if (other > 0) top7.push({ name: 'Other', value: other });
 
   const avgPkts = last20.length ? last20.reduce((s,r) => s + r.Packets_per_sec, 0) / last20.length : 0;
-  const avgRisk = last20.length ? last20.reduce((s,r) => s + r._score, 0) / last20.length : 0;
+  const avgRisk = last20.length ? last20.reduce((s,r) => s + calcScore(r), 0) / last20.length : 0;
 
   const maxAlerts = thresholds.max_recent_alerts || 12;
   const alerts = chartRows
-    .filter(r => r.Severity !== 'NORMAL')
+    .filter(r => normSev(null, calcScore(r)) !== 'NORMAL')
     .slice(-maxAlerts).reverse()
-    .map(r => ({
-      timestamp:   r.Timestamp,
-      attackType:  r.Attack_Type,
-      sourceIP:    r.Source_IP,
-      destIP:      r.Destination_IP,
-      sourcePort:  r.L4_SRC_PORT || '',
-      destPort:    r.L4_DST_PORT || '',
-      severity:    r.Severity,
-      riskScore:   Math.round(r._score * 1000) / 1000,
-      explanation: r.Explanation,
-    }));
+    .map(r => {
+      const score = calcScore(r);
+      return {
+        timestamp:   r.Timestamp,
+        attackType:  r.Attack_Type,
+        sourceIP:    r.Source_IP,
+        destIP:      r.Destination_IP,
+        sourcePort:  r.L4_SRC_PORT || '',
+        destPort:    r.L4_DST_PORT || '',
+        severity:    normSev(null, score),
+        riskScore:   Math.round(score * 1000) / 1000,
+        explanation: r.Explanation,
+      };
+    });
 
   res.json({
     streaming: true,
@@ -911,7 +919,7 @@ app.get('/api/investigation', requireAuth, (_req, res) => {
   if (!streaming || head === 0) return res.json([]);
 
   const seen      = csvData.slice(0, head);
-  const nonNormal = seen.filter(r => r.Severity !== 'NORMAL');
+  const nonNormal = seen.filter(r => normSev(null, calcScore(r)) !== 'NORMAL');
   // Sort ascending so ALT-0001 is always the oldest alert — IDs stay stable as new alerts arrive
   const sorted    = [...nonNormal].sort((a, b) => {
     const ta = new Date(a.Timestamp).getTime();
@@ -939,6 +947,7 @@ app.get('/api/investigation', requireAuth, (_req, res) => {
   res.json(
     sorted.slice(0, 500).map((r, i) => {
       const id    = `ALT-${String(i+1).padStart(4,'0')}`;
+      const score   = calcScore(r);
       const ifS   = r._if || 0, aeS = r._ae || 0, rfS = r._rf || 0;
       const mlScore = if_weight * ifS + ae_weight * aeS + rf_weight * rfS;
       const saved   = statusMap[id];
@@ -960,8 +969,8 @@ app.get('/api/investigation', requireAuth, (_req, res) => {
         country:         rowCty,
         hour:            rowHour ?? '',
         dayOfWeek:       rowDow  ?? '',
-        severity:        r.Severity,
-        riskScore:       Math.round(r._score * 1000) / 1000,
+        severity:        normSev(null, score),
+        riskScore:       Math.round(score * 1000) / 1000,
         ifScore:         Math.round(ifS  * 1000) / 1000,
         aeScore:         Math.round(aeS  * 1000) / 1000,
         rfScore:         Math.round(rfS  * 1000) / 1000,

@@ -27,7 +27,14 @@
       "Bash(git commit *)",
       "Bash(npx skills *)",
       "Bash(Get-Content \"C:\\\\Users\\\\kkoma\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\F--Programming-SMEs-Security-DashboardV3-SMEs-Security-Dashboard\\\\2b210097-91fe-4f16-8e64-2cc33b3f05ab\\\\tasks\\\\b4c90grzm.output\" -Wait)",
-      "Bash(Select-String -Pattern \"ready|Local:|error|EADDRINUSE\")"
+      "Bash(Select-String -Pattern \"ready|Local:|error|EADDRINUSE\")",
+      "Bash(Get-ChildItem -Path \"F:\\\\Programming\\\\SMEs_Security_DashboardV3\\\\SMEs_Security_Dashboard\" -Recurse -Include *.js, *.jsx, *.ts, *.tsx, *.json)",
+      "Bash(Select-Object FullName)",
+      "Bash(Get-ChildItem F:\\\\Programming\\\\SMEs_Security_DashboardV3\\\\SMEs_Security_Dashboard\\\\data *)",
+      "Bash(dir \"F:\\\\Programming\\\\SMEs_Security_DashboardV3\\\\SMEs_Security_Dashboard\")",
+      "Bash(sqlite3 data/soc.db \".schema\")",
+      "Bash(where sqlite3 *)",
+      "Bash(node *)"
     ]
   },
   "enabledMcpjsonServers": [
