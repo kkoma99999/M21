@@ -44,15 +44,18 @@ export default function Login() {
       </div>
 
       <div className="login-card" style={{ position: 'relative', zIndex: 1 }}>
-        <div className="login-logo">SOS</div>
-        <div className="login-title">Authentication Required</div>
-        <div className="login-sub">// SMEs SECURITY OPERATIONS CENTER</div>
+        
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
+          <img src="/image.png" alt="Logo" style={{ width: '100%', maxWidth: 220, height: 'auto', objectFit: 'contain' }} />
+        </div>
+        <div className="login-title">Login</div>
+        
 
         <form onSubmit={handleSubmit} className="login-form">
           {error && <div className="login-error">ERR: {error}</div>}
 
           <div className="login-field">
-            <label className="login-label">Operator ID</label>
+            <label className="login-label">UserName</label>
             <input
               className="login-input"
               type="text"
@@ -66,7 +69,7 @@ export default function Login() {
           </div>
 
           <div className="login-field">
-            <label className="login-label">Access Key</label>
+            <label className="login-label">password</label>
             <input
               className="login-input"
               type="password"
@@ -81,7 +84,7 @@ export default function Login() {
           <button className="login-btn" type="submit" disabled={busy}>
             {busy
               ? <><div className="spinner" style={{ width: 14, height: 14, borderTopColor: '#020904' }} /> VERIFYING…</>
-              : '▶ AUTHENTICATE'}
+              : '▶ LOGIN'}
           </button>
         </form>
 

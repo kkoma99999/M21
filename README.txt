@@ -20,7 +20,7 @@ Key capabilities:
 
 DATASET
 -------
-File : data/demo_dataset.csv
+File : data/phase2_final_results.csv
 Rows : 50,000 network flow records
 Ratio: 90% benign traffic  +  10% attacks (DoS, DDoS, Brute Force, Scanning…)
 Order: Sorted latest → oldest (2023-12-30 down to 2023-01-01)
@@ -28,7 +28,7 @@ Order: Sorted latest → oldest (2023-12-30 down to 2023-01-01)
 Source dataset: NF-ToN-IoT-v2, NF-BoT-IoT-v2, NF-UNSW-NB15-v2,
                 NF-CSE-CIC-IDS2018-v2  (combined, pre-labelled)
 
-The script used to generate demo_dataset.csv from the original is included at:
+The script used to generate phase2_final_results.csv from the original is included at:
   data/build_demo_dataset.py
 
 
@@ -39,8 +39,8 @@ SMEs_Security_Dashboard_Submission/
 ├── README.txt                        ← You are here
 │
 ├── data/
-│   ├── demo_dataset.csv              ← Dataset used by the dashboard
-│   └── build_demo_dataset.py         ← Script that created demo_dataset.csv
+│   ├── phase2_final_results.csv             ← Dataset used by the dashboard
+│  
 │
 └── dashboard/
     ├── package.json                  ← Root: runs both server + client together

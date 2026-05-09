@@ -15,7 +15,7 @@ const PORT = 3001;
 
 // ─── Paths ────────────────────────────────────────────────────────────────────
 const DATA_DIR = path.join(__dirname, '../../data');
-const CSV_PATH = path.join(DATA_DIR, 'demo_dataset.csv');
+const CSV_PATH = path.join(DATA_DIR, 'phase2_final_results.csv');
 const DB_PATH = path.join(DATA_DIR, 'soc.db');
 const THRESHOLDS_PATH = path.join(DATA_DIR, 'thresholds.json');
 const SOURCES_PATH = path.join(DATA_DIR, 'log_sources.json');
