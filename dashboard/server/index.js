@@ -1,29 +1,29 @@
-const express   = require('express');
-const cors      = require('cors');
-const path      = require('path');
-const fs        = require('fs');
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const fs = require('fs');
 const { parse } = require('csv-parse');
-const os        = require('os');
-const bcrypt    = require('bcryptjs');
-const jwt       = require('jsonwebtoken');
-const crypto    = require('crypto');
-const multer    = require('multer');
-const Database  = require('better-sqlite3');
+const os = require('os');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const multer = require('multer');
+const Database = require('better-sqlite3');
 
-const app  = express();
+const app = express();
 const PORT = 3001;
 
 // ─── Paths ────────────────────────────────────────────────────────────────────
-const DATA_DIR        = path.join(__dirname, '../../data');
-const CSV_PATH        = path.join(DATA_DIR, 'demo_dataset.csv');
-const DB_PATH         = path.join(DATA_DIR, 'soc.db');
+const DATA_DIR = path.join(__dirname, '../../data');
+const CSV_PATH = path.join(DATA_DIR, 'demo_dataset.csv');
+const DB_PATH = path.join(DATA_DIR, 'soc.db');
 const THRESHOLDS_PATH = path.join(DATA_DIR, 'thresholds.json');
-const SOURCES_PATH    = path.join(DATA_DIR, 'log_sources.json');
-const LOG_PATH        = path.join(DATA_DIR, 'app.log');
+const SOURCES_PATH = path.join(DATA_DIR, 'log_sources.json');
+const LOG_PATH = path.join(DATA_DIR, 'app.log');
 const JWT_SECRET_PATH = path.join(DATA_DIR, '.jwt_secret');
 
 // Legacy paths — read-once to seed SQLite, then ignored
-const LEGACY_USERS_PATH   = path.join(DATA_DIR, 'users.json');
+const LEGACY_USERS_PATH = path.join(DATA_DIR, 'users.json');
 const LEGACY_HISTORY_PATH = path.join(DATA_DIR, 'alert_history.json');
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -31,7 +31,7 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 // ─── Logger ───────────────────────────────────────────────────────────────────
 function appLog(level, message) {
   const line = `${new Date().toISOString()} [${level.padEnd(5)}] ${message}\n`;
-  try { fs.appendFileSync(LOG_PATH, line); } catch {}
+  try { fs.appendFileSync(LOG_PATH, line); } catch { }
   process.stdout.write(line);
 }
 
@@ -122,17 +122,17 @@ db.exec(`
   try {
     const raw = JSON.parse(fs.readFileSync(LEGACY_USERS_PATH, 'utf8'));
     if (Array.isArray(raw) && raw.length) seed = raw;
-  } catch {}
+  } catch { }
 
   if (!seed.length) {
     seed = [
-      { username: 'admin',   password: bcrypt.hashSync('Admin123!',   10), role: 'admin'   },
+      { username: 'admin', password: bcrypt.hashSync('Admin123!', 10), role: 'admin' },
       { username: 'analyst', password: bcrypt.hashSync('Analyst123!', 10), role: 'analyst' },
     ];
   }
 
   const ins = db.prepare('INSERT OR IGNORE INTO users (username, password, role) VALUES (?, ?, ?)');
-  const tx  = db.transaction(() => seed.forEach(u => ins.run(u.username, u.password, u.role)));
+  const tx = db.transaction(() => seed.forEach(u => ins.run(u.username, u.password, u.role)));
   tx();
   appLog('INFO', 'Users seeded into SQLite');
 })();
@@ -153,7 +153,7 @@ db.exec(`
     });
     tx();
     appLog('INFO', 'Audit log migrated from alert_history.json');
-  } catch {}
+  } catch { }
 })();
 
 // ─── Config helpers ───────────────────────────────────────────────────────────
@@ -164,10 +164,10 @@ const DEFAULT_THRESHOLDS = {
   if_weight: 0.20, ae_weight: 0.20, rf_weight: 0.60,
 };
 const DEFAULT_SOURCES = {
-  ldap:     { enabled: false, host: '', port: 389, baseDN: '', username: '' },
-  vpn:      { enabled: false, logPath: '' },
+  ldap: { enabled: false, host: '', port: 389, baseDN: '', username: '' },
+  vpn: { enabled: false, logPath: '' },
   firewall: { enabled: false, host: '', port: 514, protocol: 'UDP' },
-  geoip:    { enabled: false, dbPath: '' },
+  geoip: { enabled: false, dbPath: '' },
 };
 
 function loadJSON(p, defaults) {
@@ -182,11 +182,11 @@ function saveJSON(p, data) { fs.writeFileSync(p, JSON.stringify(data, null, 2));
   if (existing.n > 0) return;
 
   let sources = {};
-  try { sources = JSON.parse(fs.readFileSync(SOURCES_PATH, 'utf8')); } catch {}
+  try { sources = JSON.parse(fs.readFileSync(SOURCES_PATH, 'utf8')); } catch { }
   const merged = { ...DEFAULT_SOURCES, ...sources };
 
   const ins = db.prepare('INSERT OR IGNORE INTO log_sources (name, config) VALUES (?, ?)');
-  const tx  = db.transaction(() => {
+  const tx = db.transaction(() => {
     for (const [name, config] of Object.entries(merged)) ins.run(name, JSON.stringify(config));
   });
   tx();
@@ -201,7 +201,7 @@ if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 const upload = multer({
   storage: multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
-    filename:    (_req, file, cb) => cb(null, `upload_${Date.now()}_${file.originalname}`),
+    filename: (_req, file, cb) => cb(null, `upload_${Date.now()}_${file.originalname}`),
   }),
   limits: { fileSize: 300 * 1024 * 1024 },
   fileFilter: (_req, file, cb) =>
@@ -211,8 +211,8 @@ const upload = multer({
 
 // ─── Auth helpers ─────────────────────────────────────────────────────────────
 const loginAttempts = {};
-const MAX_FAILURES  = 5;
-const LOCKOUT_MS    = 15 * 60 * 1000;
+const MAX_FAILURES = 5;
+const LOCKOUT_MS = 15 * 60 * 1000;
 
 function checkLockout(username) {
   const a = loginAttempts[username];
@@ -309,7 +309,7 @@ app.get('/api/users', requireAuth, requireAdmin, (_req, res) => {
 app.post('/api/users', requireAuth, requireAdmin, (req, res) => {
   const { username, password, role = 'analyst', email = '' } = req.body || {};
   if (!username || !password) return res.status(400).json({ error: 'username and password required' });
-  if (!['admin','analyst'].includes(role)) return res.status(400).json({ error: 'role must be admin or analyst' });
+  if (!['admin', 'analyst'].includes(role)) return res.status(400).json({ error: 'role must be admin or analyst' });
   if (password.length < 8) return res.status(400).json({ error: 'password must be at least 8 characters' });
 
   const hash = bcrypt.hashSync(password, 10);
@@ -334,9 +334,9 @@ app.put('/api/users/:username', requireAuth, requireAdmin, (req, res) => {
     return res.status(400).json({ error: 'Cannot demote the admin account' });
 
   const updates = [];
-  const params  = [];
-  if (req.body.role  !== undefined) { updates.push('role = ?');    params.push(req.body.role); }
-  if (req.body.email !== undefined) { updates.push('email = ?');   params.push(req.body.email); }
+  const params = [];
+  if (req.body.role !== undefined) { updates.push('role = ?'); params.push(req.body.role); }
+  if (req.body.email !== undefined) { updates.push('email = ?'); params.push(req.body.email); }
   if (req.body.enabled !== undefined) { updates.push('enabled = ?'); params.push(req.body.enabled ? 1 : 0); }
   if (req.body.password) {
     if (req.body.password.length < 8) return res.status(400).json({ error: 'password must be at least 8 characters' });
@@ -371,15 +371,15 @@ app.delete('/api/users/:username', requireAuth, requireAdmin, (req, res) => {
 
 // ─── Audit Trail ─────────────────────────────────────────────────────────────
 app.get('/api/audit', requireAuth, requireAdmin, (req, res) => {
-  const limit  = Math.min(parseInt(req.query.limit) || 200, 1000);
+  const limit = Math.min(parseInt(req.query.limit) || 200, 1000);
   const action = req.query.action || '';
-  const actor  = req.query.actor  || '';
+  const actor = req.query.actor || '';
 
-  let sql    = 'SELECT * FROM audit_log';
+  let sql = 'SELECT * FROM audit_log';
   const cond = [];
   const args = [];
-  if (action) { cond.push('action = ?');      args.push(action); }
-  if (actor)  { cond.push('actor LIKE ?');    args.push(`%${actor}%`); }
+  if (action) { cond.push('action = ?'); args.push(action); }
+  if (actor) { cond.push('actor LIKE ?'); args.push(`%${actor}%`); }
   if (cond.length) sql += ` WHERE ${cond.join(' AND ')}`;
   sql += ' ORDER BY id DESC LIMIT ?';
   args.push(limit);
@@ -389,15 +389,15 @@ app.get('/api/audit', requireAuth, requireAdmin, (req, res) => {
 
 // ─── Log routes ───────────────────────────────────────────────────────────────
 app.get('/api/logs', requireAuth, requireAdmin, (req, res) => {
-  const limit  = Math.min(parseInt(req.query.limit) || 200, 1000);
-  const level  = (req.query.level  || 'all').toUpperCase();
+  const limit = Math.min(parseInt(req.query.limit) || 200, 1000);
+  const level = (req.query.level || 'all').toUpperCase();
   const search = (req.query.search || '').toLowerCase();
 
   try {
-    const raw  = fs.existsSync(LOG_PATH) ? fs.readFileSync(LOG_PATH, 'utf8') : '';
-    let lines  = raw.split('\n').filter(Boolean).reverse();
+    const raw = fs.existsSync(LOG_PATH) ? fs.readFileSync(LOG_PATH, 'utf8') : '';
+    let lines = raw.split('\n').filter(Boolean).reverse();
     if (level !== 'ALL') lines = lines.filter(l => l.includes(`[${level}`));
-    if (search)          lines = lines.filter(l => l.toLowerCase().includes(search));
+    if (search) lines = lines.filter(l => l.toLowerCase().includes(search));
     const entries = lines.slice(0, limit).map(line => {
       const m = line.match(/^(\S+) \[(\w+)\s*\] (.+)$/);
       return m
@@ -437,12 +437,12 @@ app.put('/api/config/thresholds', requireAuth, requireAdmin, (req, res) => {
   const next = {
     normal_max, yellow_max, red_max,
     max_recent_alerts: max_recent_alerts ?? 12,
-    ml_weight:        ml_weight        ?? 0.50,
-    temporal_weight:  temporal_weight  ?? 0.25,
-    location_weight:  location_weight  ?? 0.25,
-    if_weight:        if_weight        ?? 0.20,
-    ae_weight:        ae_weight        ?? 0.20,
-    rf_weight:        rf_weight        ?? 0.60,
+    ml_weight: ml_weight ?? 0.50,
+    temporal_weight: temporal_weight ?? 0.25,
+    location_weight: location_weight ?? 0.25,
+    if_weight: if_weight ?? 0.20,
+    ae_weight: ae_weight ?? 0.20,
+    rf_weight: rf_weight ?? 0.60,
   };
   saveJSON(THRESHOLDS_PATH, next);
   thresholds = next;
@@ -453,10 +453,10 @@ app.put('/api/config/thresholds', requireAuth, requireAdmin, (req, res) => {
 
 // ─── Config: log sources ─────────────────────────────────────────────────────
 app.get('/api/config/sources', requireAuth, requireAdmin, (_req, res) => {
-  const rows   = db.prepare('SELECT name, config FROM log_sources').all();
+  const rows = db.prepare('SELECT name, config FROM log_sources').all();
   const result = { ...DEFAULT_SOURCES };
   for (const row of rows) {
-    try { result[row.name] = JSON.parse(row.config); } catch {}
+    try { result[row.name] = JSON.parse(row.config); } catch { }
   }
   res.json(result);
 });
@@ -480,7 +480,7 @@ const COL_MAP = {
   timestamp: 'Timestamp', time: 'Timestamp', datetime: 'Timestamp',
   packets_per_sec: 'Packets_per_sec', 'packets/sec': 'Packets_per_sec',
   attack_type: 'Attack_Type', attack: 'Attack_Type',
-  source_ip: 'Source_IP',       ipv4_src_addr: 'Source_IP',
+  source_ip: 'Source_IP', ipv4_src_addr: 'Source_IP',
   destination_ip: 'Destination_IP', ipv4_dst_addr: 'Destination_IP',
   severity: 'Severity',
   explanation: 'Explanation',
@@ -491,13 +491,13 @@ const VALID_SEV = new Set(['NORMAL', 'YELLOW', 'RED', 'CRITICAL']);
 
 function normSev(raw, risk) {
   if (raw) {
-    const s     = String(raw).toUpperCase().trim();
+    const s = String(raw).toUpperCase().trim();
     const alias = { LOW: 'YELLOW', MEDIUM: 'YELLOW', HIGH: 'RED', BENIGN: 'NORMAL' };
-    const out   = alias[s] ?? s;
+    const out = alias[s] ?? s;
     if (VALID_SEV.has(out)) return out;
   }
   const score = parseFloat(risk) || 0;
-  if (score >= thresholds.red_max)    return 'CRITICAL';
+  if (score >= thresholds.red_max) return 'CRITICAL';
   if (score >= thresholds.yellow_max) return 'RED';
   if (score >= thresholds.normal_max) return 'YELLOW';
   return 'NORMAL';
@@ -534,7 +534,7 @@ function buildExplanation(r) {
   const tmpContrib = temporal_weight * (r._tmp || 0);
   const hour = parseInt(r.HOUR);
   if (tmpContrib > 0.10 && !isNaN(hour)) {
-    const timeStr = `${String(hour).padStart(2,'0')}:00`;
+    const timeStr = `${String(hour).padStart(2, '0')}:00`;
     parts.push(`unusual time pattern (${timeStr})`);
   }
 
@@ -568,22 +568,22 @@ function preprocess(rows) {
     for (const [k, v] of Object.entries(raw)) r[renames[k] || k] = v;
 
     if (!r.Packets_per_sec || r.Packets_per_sec === '') {
-      const inP   = parseFloat(r.IN_PKTS)  || 0;
-      const outP  = parseFloat(r.OUT_PKTS) || 0;
+      const inP = parseFloat(r.IN_PKTS) || 0;
+      const outP = parseFloat(r.OUT_PKTS) || 0;
       const durMs = parseFloat(r.FLOW_DURATION_MILLISECONDS) || 1000;
       r.Packets_per_sec = (inP + outP) / Math.max(durMs / 1000, 0.001);
     } else {
       r.Packets_per_sec = parseFloat(r.Packets_per_sec) || 0;
     }
 
-    r._if         = parseFloat(r.IF_SCORE)       || 0;
-    r._ae         = parseFloat(r.AE_SCORE)       || 0;
-    r._rf         = parseFloat(r.RF_SCORE)       || 0;
-    r._tmp        = parseFloat(r.TEMPORAL_SCORE) || 0;
-    r._loc        = parseFloat(r.LOCATION_SCORE) || 0;
+    r._if = parseFloat(r.IF_SCORE) || 0;
+    r._ae = parseFloat(r.AE_SCORE) || 0;
+    r._rf = parseFloat(r.RF_SCORE) || 0;
+    r._tmp = parseFloat(r.TEMPORAL_SCORE) || 0;
+    r._loc = parseFloat(r.LOCATION_SCORE) || 0;
     r._rawUnified = parseFloat(r.UNIFIED_RISK_SCORE) || 0;
-    r._score      = calcScore(r);
-    r.Severity    = normSev(null, r._score);
+    r._score = calcScore(r);
+    r.Severity = normSev(null, r._score);
     r.Attack_Type = (!r.Attack_Type || r.Attack_Type === 'Benign') ? 'Normal' : r.Attack_Type;
 
     // Generate richer explanation if CSV one is missing/generic
@@ -597,12 +597,12 @@ function preprocess(rows) {
 // ─────────────────────────────────────────────────────────────────────────────
 // CSV loader + profile builder
 // ─────────────────────────────────────────────────────────────────────────────
-const MAX_ROWS    = 55000;
-const STEP        = 3;
+const MAX_ROWS = 55000;
+const STEP = 3;
 const CHART_WINDOW = 150;
 
-let csvData   = [];
-let head      = 0;
+let csvData = [];
+let head = 0;
 let streaming = false;
 let profilesBuilt = false;
 
@@ -633,19 +633,19 @@ function buildProfiles() {
   const sample = csvData.slice(0, 10000);
   const profileTx = db.transaction(() => {
     for (const r of sample) {
-      const ip  = r.Source_IP || r.IPV4_SRC_ADDR || '';
+      const ip = r.Source_IP || r.IPV4_SRC_ADDR || '';
       if (!ip) continue;
 
-      const hr  = parseInt(r.HOUR, 10);
+      const hr = parseInt(r.HOUR, 10);
       const dow = parseInt(r.DAY_OF_WEEK, 10);
       const cty = (r.SRC_COUNTRY || '').trim();
       if (Number.isFinite(hr) && hr >= 0 && hr <= 23 &&
-          Number.isFinite(dow) && dow >= 0 && dow <= 6 &&
-          cty) {
+        Number.isFinite(dow) && dow >= 0 && dow <= 6 &&
+        cty) {
         insProfile.run(ip, hr, dow, cty);
       }
 
-      const port  = parseInt(r.L4_DST_PORT, 10);
+      const port = parseInt(r.L4_DST_PORT, 10);
       const proto = (r.PROTOCOL || '').trim();
       if (Number.isFinite(port) && port > 0 && proto) {
         insDevice.run(ip, port, proto);
@@ -729,12 +729,12 @@ app.get('/api/profiles/ip/:ip', requireAuth, (req, res) => {
     .map(r => {
       const score = calcScore(r);
       return {
-        timestamp:   r.Timestamp,
-        attackType:  r.Attack_Type,
-        severity:    normSev(null, score),
-        riskScore:   Math.round(score * 1000) / 1000,
-        country:     r.SRC_COUNTRY || '',
-        hour:        r.HOUR,
+        timestamp: r.Timestamp,
+        attackType: r.Attack_Type,
+        severity: normSev(null, score),
+        riskScore: Math.round(score * 1000) / 1000,
+        country: r.SRC_COUNTRY || '',
+        hour: r.HOUR,
         explanation: r.Explanation,
       };
     });
@@ -743,10 +743,10 @@ app.get('/api/profiles/ip/:ip', requireAuth, (req, res) => {
 
   res.json({
     ip,
-    hourly:       hourly.map(h => ({ hour: h.hour, count: h.total })),
-    daily:        daily.map(d => ({ day: d.day_of_week, count: d.total })),
-    countries:    countries.map(c => ({ country: c.country, count: c.total })),
-    topPorts:     ports,
+    hourly: hourly.map(h => ({ hour: h.hour, count: h.total })),
+    daily: daily.map(d => ({ day: d.day_of_week, count: d.total })),
+    countries: countries.map(c => ({ country: c.country, count: c.total })),
+    topPorts: ports,
     hourlyByDay,
     recentAlerts,
     approvedBehaviors,
@@ -759,26 +759,26 @@ app.get('/api/profiles/ip/:ip', requireAuth, (req, res) => {
 });
 
 app.get('/api/system/info', requireAuth, (_req, res) => {
-  const cpus     = os.cpus();
+  const cpus = os.cpus();
   const totalMem = os.totalmem();
-  const freeMem  = os.freemem();
-  const toGB     = b => (b / (1024 ** 3)).toFixed(2);
+  const freeMem = os.freemem();
+  const toGB = b => (b / (1024 ** 3)).toFixed(2);
 
   res.json({
     cpu: {
-      model:    cpus[0]?.model?.trim() || 'Unknown',
-      cores:    cpus.length,
+      model: cpus[0]?.model?.trim() || 'Unknown',
+      cores: cpus.length,
       speedMHz: cpus[0]?.speed || 0,
-      arch:     os.arch(),
+      arch: os.arch(),
     },
     ram: {
       totalGB: toGB(totalMem),
-      freeGB:  toGB(freeMem),
-      usedGB:  toGB(totalMem - freeMem),
+      freeGB: toGB(freeMem),
+      usedGB: toGB(totalMem - freeMem),
     },
     os: {
       platform: os.platform(),
-      release:  os.release(),
+      release: os.release(),
       hostname: os.hostname(),
     },
   });
@@ -802,11 +802,11 @@ setInterval(() => {
   let idle = 0, total = 0;
   for (let i = 0; i < curr.length; i++) {
     const c = curr[i].times, p = prevCpu[i].times;
-    idle  += c.idle - p.idle;
-    total += Object.values(c).reduce((a,b)=>a+b,0) - Object.values(p).reduce((a,b)=>a+b,0);
+    idle += c.idle - p.idle;
+    total += Object.values(c).reduce((a, b) => a + b, 0) - Object.values(p).reduce((a, b) => a + b, 0);
   }
   prevCpu = curr;
-  cpuPct  = total ? Math.round((1 - idle / total) * 100) : 0;
+  cpuPct = total ? Math.round((1 - idle / total) * 100) : 0;
 }, 1000);
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -824,7 +824,7 @@ function tick() {
 app.post('/api/start', requireAuth, (req, res) => {
   if (!streaming) {
     streaming = true;
-    head      = Math.min(CHART_WINDOW, csvData.length);
+    head = Math.min(CHART_WINDOW, csvData.length);
     appLog('INFO', `Streaming started by "${req.user.username}"`);
   }
   res.json({ ok: true });
@@ -832,7 +832,7 @@ app.post('/api/start', requireAuth, (req, res) => {
 
 app.post('/api/stop', requireAuth, (req, res) => {
   streaming = false;
-  head      = 0;
+  head = 0;
   appLog('INFO', `Streaming stopped by "${req.user.username}"`);
   res.json({ ok: true });
 });
@@ -844,16 +844,16 @@ app.get('/api/dashboard', requireAuth, (_req, res) => {
   if (!streaming || !csvData.length || head === 0) {
     return res.json({
       streaming: false,
-      metrics: { packetsPerSec:0, attackCount:0, criticalCount:0, riskVal:0, cpu:cpuPct, ram: Math.round((1-os.freemem()/os.totalmem())*100) },
-      traffic:[], threats:[], severity:[], alerts:[],
-      progress: { seen:0, total: csvData.length },
+      metrics: { packetsPerSec: 0, attackCount: 0, criticalCount: 0, riskVal: 0, cpu: cpuPct, ram: Math.round((1 - os.freemem() / os.totalmem()) * 100) },
+      traffic: [], threats: [], severity: [], alerts: [],
+      progress: { seen: 0, total: csvData.length },
     });
   }
 
-  const h         = head;
-  const seen      = csvData.slice(0, h);
+  const h = head;
+  const seen = csvData.slice(0, h);
   const chartRows = seen.slice(-CHART_WINDOW);
-  const last20    = seen.slice(-20);
+  const last20 = seen.slice(-20);
 
   const sev = { NORMAL: 0, YELLOW: 0, RED: 0, CRITICAL: 0 };
   const typeCounts = {};
@@ -867,13 +867,13 @@ app.get('/api/dashboard', requireAuth, (_req, res) => {
   });
   const totalThreats = sev.YELLOW + sev.RED + sev.CRITICAL;
 
-  const sorted7 = Object.entries(typeCounts).sort((a,b) => b[1]-a[1]);
-  const top7    = sorted7.slice(0,7).map(([name,value]) => ({ name, value }));
-  const other   = sorted7.slice(7).reduce((s,[,v]) => s+v, 0);
+  const sorted7 = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]);
+  const top7 = sorted7.slice(0, 7).map(([name, value]) => ({ name, value }));
+  const other = sorted7.slice(7).reduce((s, [, v]) => s + v, 0);
   if (other > 0) top7.push({ name: 'Other', value: other });
 
-  const avgPkts = last20.length ? last20.reduce((s,r) => s + r.Packets_per_sec, 0) / last20.length : 0;
-  const avgRisk = last20.length ? last20.reduce((s,r) => s + calcScore(r), 0) / last20.length : 0;
+  const avgPkts = last20.length ? last20.reduce((s, r) => s + r.Packets_per_sec, 0) / last20.length : 0;
+  const avgRisk = last20.length ? last20.reduce((s, r) => s + calcScore(r), 0) / last20.length : 0;
 
   const maxAlerts = thresholds.max_recent_alerts || 12;
   const alerts = chartRows
@@ -882,14 +882,14 @@ app.get('/api/dashboard', requireAuth, (_req, res) => {
     .map(r => {
       const score = calcScore(r);
       return {
-        timestamp:   r.Timestamp,
-        attackType:  r.Attack_Type,
-        sourceIP:    r.Source_IP,
-        destIP:      r.Destination_IP,
-        sourcePort:  r.L4_SRC_PORT || '',
-        destPort:    r.L4_DST_PORT || '',
-        severity:    normSev(null, score),
-        riskScore:   Math.round(score * 1000) / 1000,
+        timestamp: r.Timestamp,
+        attackType: r.Attack_Type,
+        sourceIP: r.Source_IP,
+        destIP: r.Destination_IP,
+        sourcePort: r.L4_SRC_PORT || '',
+        destPort: r.L4_DST_PORT || '',
+        severity: normSev(null, score),
+        riskScore: Math.round(score * 1000) / 1000,
         explanation: r.Explanation,
       };
     });
@@ -898,15 +898,15 @@ app.get('/api/dashboard', requireAuth, (_req, res) => {
     streaming: true,
     metrics: {
       packetsPerSec: Math.round(avgPkts * 100) / 100,
-      attackCount:   totalThreats,
+      attackCount: totalThreats,
       criticalCount: sev.CRITICAL,
-      riskVal:       Math.round(avgRisk * 1000) / 1000,
-      cpu:           cpuPct,
-      ram:           Math.round((1 - os.freemem() / os.totalmem()) * 100),
+      riskVal: Math.round(avgRisk * 1000) / 1000,
+      cpu: cpuPct,
+      ram: Math.round((1 - os.freemem() / os.totalmem()) * 100),
     },
-    traffic:  chartRows.map(r => ({ timestamp: r.Timestamp, packets: r.Packets_per_sec })),
-    threats:  top7,
-    severity: ['NORMAL','YELLOW','RED','CRITICAL'].map(name => ({ name, value: sev[name] })),
+    traffic: chartRows.map(r => ({ timestamp: r.Timestamp, packets: r.Packets_per_sec })),
+    threats: top7,
+    severity: ['NORMAL', 'YELLOW', 'RED', 'CRITICAL'].map(name => ({ name, value: sev[name] })),
     alerts,
     progress: { seen: h, total: csvData.length },
   });
@@ -918,10 +918,10 @@ app.get('/api/dashboard', requireAuth, (_req, res) => {
 app.get('/api/investigation', requireAuth, (_req, res) => {
   if (!streaming || head === 0) return res.json([]);
 
-  const seen      = csvData.slice(0, head);
+  const seen = csvData.slice(0, head);
   const nonNormal = seen.filter(r => normSev(null, calcScore(r)) !== 'NORMAL');
   // Sort ascending so ALT-0001 is always the oldest alert — IDs stay stable as new alerts arrive
-  const sorted    = [...nonNormal].sort((a, b) => {
+  const sorted = [...nonNormal].sort((a, b) => {
     const ta = new Date(a.Timestamp).getTime();
     const tb = new Date(b.Timestamp).getTime();
     return (isNaN(ta) ? 0 : ta) - (isNaN(tb) ? 0 : tb);
@@ -946,43 +946,43 @@ app.get('/api/investigation', requireAuth, (_req, res) => {
 
   res.json(
     sorted.slice(0, 500).map((r, i) => {
-      const id    = `ALT-${String(i+1).padStart(4,'0')}`;
-      const score   = calcScore(r);
-      const ifS   = r._if || 0, aeS = r._ae || 0, rfS = r._rf || 0;
+      const id = `ALT-${String(i + 1).padStart(4, '0')}`;
+      const score = calcScore(r);
+      const ifS = r._if || 0, aeS = r._ae || 0, rfS = r._rf || 0;
       const mlScore = if_weight * ifS + ae_weight * aeS + rf_weight * rfS;
-      const saved   = statusMap[id];
+      const saved = statusMap[id];
       const rowHour = r.HOUR != null ? parseInt(r.HOUR) : null;
-      const rowDow  = r.DAY_OF_WEEK != null ? parseInt(r.DAY_OF_WEEK) : null;
-      const rowCty  = r.SRC_COUNTRY || '';
+      const rowDow = r.DAY_OF_WEEK != null ? parseInt(r.DAY_OF_WEEK) : null;
+      const rowCty = r.SRC_COUNTRY || '';
       const approvedAsNormal = approvedSet.has(
         `${r.Source_IP || ''}:${rowHour ?? 'null'}:${rowDow ?? 'null'}:${rowCty}`
       );
       return {
-        alertId:         id,
-        timestamp:       r.Timestamp,
-        attackType:      r.Attack_Type,
-        sourceIP:        r.Source_IP,
-        destIP:          r.Destination_IP,
-        sourcePort:      r.L4_SRC_PORT  || '',
-        destPort:        r.L4_DST_PORT  || '',
-        protocol:        r.PROTOCOL     || '',
-        country:         rowCty,
-        hour:            rowHour ?? '',
-        dayOfWeek:       rowDow  ?? '',
-        severity:        normSev(null, score),
-        riskScore:       Math.round(score * 1000) / 1000,
-        ifScore:         Math.round(ifS  * 1000) / 1000,
-        aeScore:         Math.round(aeS  * 1000) / 1000,
-        rfScore:         Math.round(rfS  * 1000) / 1000,
-        mlScore:         Math.round(mlScore  * 1000) / 1000,
-        temporalScore:   Math.round((r._tmp || 0) * 1000) / 1000,
-        locationScore:   Math.round((r._loc || 0) * 1000) / 1000,
-        explanation:     buildExplanation(r),
+        alertId: id,
+        timestamp: r.Timestamp,
+        attackType: r.Attack_Type,
+        sourceIP: r.Source_IP,
+        destIP: r.Destination_IP,
+        sourcePort: r.L4_SRC_PORT || '',
+        destPort: r.L4_DST_PORT || '',
+        protocol: r.PROTOCOL || '',
+        country: rowCty,
+        hour: rowHour ?? '',
+        dayOfWeek: rowDow ?? '',
+        severity: normSev(null, score),
+        riskScore: Math.round(score * 1000) / 1000,
+        ifScore: Math.round(ifS * 1000) / 1000,
+        aeScore: Math.round(aeS * 1000) / 1000,
+        rfScore: Math.round(rfS * 1000) / 1000,
+        mlScore: Math.round(mlScore * 1000) / 1000,
+        temporalScore: Math.round((r._tmp || 0) * 1000) / 1000,
+        locationScore: Math.round((r._loc || 0) * 1000) / 1000,
+        explanation: buildExplanation(r),
         approvedAsNormal,
-        status:          saved?.status  || 'Open',
-        notes:           saved?.notes   || '',
-        updatedBy:       saved?.actor   || '',
-        updatedAt:       saved?.created_at || '',
+        status: saved?.status || 'Open',
+        notes: saved?.notes || '',
+        updatedBy: saved?.actor || '',
+        updatedAt: saved?.created_at || '',
       };
     })
   );
@@ -1003,10 +1003,10 @@ app.put('/api/investigation/:id', requireAuth, (req, res) => {
 // UFR8 — Approve behavior as normal (profile refinement)
 app.post('/api/investigation/:id/approve', requireAuth, (req, res) => {
   const alertId = req.params.id;
-  const ip  = req.body.ip        || '';
-  const hr  = req.body.hour      != null ? parseInt(req.body.hour)      : null;
+  const ip = req.body.ip || '';
+  const hr = req.body.hour != null ? parseInt(req.body.hour) : null;
   const dow = req.body.dayOfWeek != null ? parseInt(req.body.dayOfWeek) : null;
-  const cty = req.body.country   || '';
+  const cty = req.body.country || '';
 
   if (!ip) return res.status(400).json({ error: 'ip is required' });
 
@@ -1016,7 +1016,7 @@ app.post('/api/investigation/:id/approve', requireAuth, (req, res) => {
 
   // Boost user_profiles so the approved behavior shows as normal in profile charts
   if (Number.isFinite(hr) && hr >= 0 && hr <= 23 &&
-      Number.isFinite(dow) && dow >= 0 && dow <= 6 && cty) {
+    Number.isFinite(dow) && dow >= 0 && dow <= 6 && cty) {
     db.prepare(`
       INSERT INTO user_profiles (ip, hour, day_of_week, country, count)
       VALUES (?, ?, ?, ?, 10)
@@ -1100,7 +1100,7 @@ app.post('/api/profiles/upload/:type', requireAuth, requireAdmin, upload.single(
 });
 
 app.delete('/api/profiles/uploads/:type/:name', requireAuth, requireAdmin, (req, res) => {
-  const type   = req.params.type === 'location' ? 'location' : 'temporal';
+  const type = req.params.type === 'location' ? 'location' : 'temporal';
   const target = path.join(PROFILES_DIR, type, path.basename(req.params.name));
   if (fs.existsSync(target)) fs.unlinkSync(target);
   res.json({ ok: true });

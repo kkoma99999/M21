@@ -1,10 +1,31 @@
 node_modules/
 dist/
+*.log
+.env
+
+# SQLite runtime files
 data/soc.db
 data/soc.db-wal
 data/soc.db-shm
 data/.jwt_secret
+
+# Runtime-generated config
+data/thresholds.json
+
+# Legacy seed files (superseded by SQLite)
+data/users.json
+data/alert_history.json
+data/log_sources.json
+
+# Uploaded data
 data/uploads/
 data/training_logs/
-*.log
-.env
+data/profiles/
+
+# Claude Code local config
+CLAUDE.md
+.claude/
+.mcp.json
+
+# Prototype files
+previews/
