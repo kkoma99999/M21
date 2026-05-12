@@ -1,11 +1,12 @@
 import { useRef, useEffect } from 'react';
+import { POLL } from '../utils/constants.js';
 
 const GREEN      = '#00e676';
 const GRID       = 'rgba(255,255,255,0.032)';
 const AXIS_CLR   = '#3d4454';
 const CARD_BG    = '#141820';
 const POINT_PX   = 8;   // pixels per data point
-const REFRESH_MS = 3000; // must match server REFRESH_MS
+const REFRESH_MS = POLL.dashboard; // scroll speed tied to dashboard poll rate
 
 export default function TrafficChart({ data }) {
   const canvasRef  = useRef(null);

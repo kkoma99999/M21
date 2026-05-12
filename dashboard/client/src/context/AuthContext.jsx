@@ -9,10 +9,9 @@ export function AuthProvider({ children }) {
 
   const verify = useCallback(async () => {
     try {
-      const res = await apiFetch('/api/auth/me');
-      if (res.ok) setUser(await res.json());
-      else { localStorage.removeItem('soc-auth-token'); setUser(null); }
+      setUser(await (await apiFetch('/api/auth/me')).json());
     } catch {
+      localStorage.removeItem('soc-auth-token');
       setUser(null);
     } finally {
       setLoading(false);
@@ -22,13 +21,10 @@ export function AuthProvider({ children }) {
   useEffect(() => { verify(); }, [verify]);
 
   async function login(username, password) {
-    const res = await fetch('/api/auth/login', {
+    const data = await apiFetch('/api/auth/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Login failed');
+    }).then(r => r.json());
     localStorage.setItem('soc-auth-token', data.token);
     setUser({ username: data.username, role: data.role });
     return data;

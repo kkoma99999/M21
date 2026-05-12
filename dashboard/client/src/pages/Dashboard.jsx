@@ -1,14 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Zap, ShieldAlert, Cpu, AlertTriangle } from 'lucide-react';
 import { apiFetch } from '../utils/api.js';
+import { POLL } from '../utils/constants.js';
+import { API } from '../utils/endpoints.js';
 import MetricCard    from '../components/MetricCard.jsx';
 import TrafficChart  from '../components/TrafficChart.jsx';
 import SystemHealth  from '../components/SystemHealth.jsx';
 import ThreatDonut   from '../components/ThreatDonut.jsx';
 import SeverityBar   from '../components/SeverityBar.jsx';
 import AlertsTable   from '../components/AlertsTable.jsx';
-
-const REFRESH_MS = 3000;
 
 const METRICS_CARDS = [
   { key: 'packetsPerSec', label: 'Packets / sec',   color: 'green',  icon: Zap,           unit: '' },
@@ -18,7 +18,7 @@ const METRICS_CARDS = [
 ];
 
 async function fetchAll() {
-  return apiFetch('/api/dashboard').then(r => r.json());
+  return apiFetch(API.dashboard).then(r => r.json());
 }
 
 function SectionDivider({ num, label }) {
@@ -59,7 +59,7 @@ export default function Dashboard() {
     })();
     const id = setInterval(() => {
       refresh().then(() => setUpdated(new Date()));
-    }, REFRESH_MS);
+    }, POLL.dashboard);
     return () => clearInterval(id);
   }, [refresh]);
 

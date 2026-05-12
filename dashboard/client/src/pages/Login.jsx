@@ -40,7 +40,7 @@ export default function Login() {
         textAlign: 'center', padding: '0 20%',
         wordBreak: 'break-all',
       }}>
-        NETWORK FLOW ANALYSIS · THREAT DETECTION · ANOMALY SCORING · INCIDENT RESPONSE · RISK CLASSIFICATION · PACKET INSPECTION · INTRUSION DETECTION · BEHAVIORAL ANALYSIS · NETWORK FLOW ANALYSIS · THREAT DETECTION · ANOMALY SCORING · INCIDENT RESPONSE · RISK CLASSIFICATION
+        
       </div>
 
       <div className="login-card" style={{ position: 'relative', zIndex: 1 }}>

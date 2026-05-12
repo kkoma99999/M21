@@ -2,36 +2,13 @@ import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { apiFetch } from '../utils/api.js';
+import { SEV_STYLE, STATUS_STYLE, SEV_ORDER, STATUS_ORDER, POLL } from '../utils/constants.js';
+import { API } from '../utils/endpoints.js';
+import { timeAgo } from '../utils/time.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function timeAgo(ts) {
-  if (!ts) return '—';
-  const diff = Date.now() - new Date(ts).getTime();
-  if (isNaN(diff)) return ts;
-  const m = Math.floor(diff / 60000);
-  if (m < 1)   return 'just now';
-  if (m < 60)  return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24)  return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
-}
-
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-const SEV_ORDER = { CRITICAL: 0, RED: 1, YELLOW: 2 };
-
-const SEV_STYLE = {
-  CRITICAL: { badge: 'badge badge-critical', color: 'var(--red)'    },
-  RED:      { badge: 'badge badge-red',      color: 'var(--orange)' },
-  YELLOW:   { badge: 'badge badge-yellow',   color: 'var(--amber)'  },
-};
-
-const STATUS_STYLE = {
-  Open:         { color: 'var(--red)',   bg: 'var(--red-soft)'   },
-  Acknowledged: { color: 'var(--amber)', bg: 'var(--amber-soft)' },
-  Closed:       { color: 'var(--green)', bg: 'var(--green-soft)' },
-};
 
 // ── Stat chip ─────────────────────────────────────────────────────────────────
 function StatChip({ label, value, color, onClick, active }) {
@@ -99,14 +76,15 @@ function ScoreBar({ label, value, color, pct }) {
 }
 
 // ── Detail panel ──────────────────────────────────────────────────────────────
-function DetailPanel({ alert, onClose, onSave, saving, saved, onChange, onApprove, approving, approved }) {
+function DetailPanel({ alert, weights, onClose, onSave, saving, saved, onChange, onApprove, approving, approved }) {
   if (!alert) return null;
   const sev   = SEV_STYLE[alert.severity] || { badge: 'badge badge-yellow', color: 'var(--amber)' };
   const ss    = STATUS_STYLE[alert.status] || STATUS_STYLE.Open;
 
-  const mlWeight  = 0.50; // approximation — real weights in thresholds
-  const tmpWeight = 0.30;
-  const locWeight = 0.20;
+  const {
+    ml_weight: mlWeight = 0.50, temporal_weight: tmpWeight = 0.25, location_weight: locWeight = 0.25,
+    if_weight: ifWeight = 0.20, ae_weight: aeWeight = 0.20, rf_weight: rfWeight = 0.60,
+  } = weights ?? {};
 
   return (
     <>
@@ -250,9 +228,13 @@ function DetailPanel({ alert, onClose, onSave, saving, saved, onChange, onApprov
                 textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                 ML Component Scores
               </div>
-              <ScoreBar label={`Isolation Forest (${(thresholdWeights.if_weight * 100).toFixed(0)}%)`}  value={alert.ifScore  || 0} color="var(--cyan)"   />
-              <ScoreBar label={`Autoencoder (${(thresholdWeights.ae_weight * 100).toFixed(0)}%)`}        value={alert.aeScore  || 0} color="var(--cyan)"   />
-              <ScoreBar label={`Random Forest (${(thresholdWeights.rf_weight * 100).toFixed(0)}%)`}      value={alert.rfScore  || 0} color="var(--cyan)"   />
+              {[
+                ['Isolation Forest', ifWeight, alert.ifScore],
+                ['Autoencoder',      aeWeight, alert.aeScore],
+                ['Random Forest',    rfWeight, alert.rfScore],
+              ].map(([name, w, val]) => (
+                <ScoreBar key={name} label={`${name} (${(w * 100).toFixed(0)}%)`} value={val || 0} color="var(--cyan)" />
+              ))}
               <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: 6, paddingTop: 6 }}>
                 <ScoreBar label="ML Composite" value={alert.mlScore || 0} color="var(--orange)" />
               </div>
@@ -264,11 +246,11 @@ function DetailPanel({ alert, onClose, onSave, saving, saved, onChange, onApprov
                 Final Combination
               </div>
               <ScoreBar label="ML Composite" value={alert.mlScore || 0}
-                color="var(--cyan)" pct={(thresholdWeights.ml_weight || mlWeight) * 100} />
+                color="var(--cyan)" pct={mlWeight * 100} />
               <ScoreBar label="Temporal Score" value={alert.temporalScore || 0}
-                color="var(--amber)" pct={(thresholdWeights.temporal_weight || tmpWeight) * 100} />
+                color="var(--amber)" pct={tmpWeight * 100} />
               <ScoreBar label="Location Score" value={alert.locationScore || 0}
-                color="var(--orange)" pct={(thresholdWeights.location_weight || locWeight) * 100} />
+                color="var(--orange)" pct={locWeight * 100} />
               <div style={{
                 marginTop: 10, paddingTop: 10,
                 borderTop: '1px solid var(--border-subtle)',
@@ -343,18 +325,16 @@ function DetailPanel({ alert, onClose, onSave, saving, saved, onChange, onApprov
   );
 }
 
-// Injected weight context (panel uses this for display — loaded lazily from thresholds)
-let thresholdWeights = {
-  ml_weight: 0.50, temporal_weight: 0.30, location_weight: 0.20,
-  if_weight: 0.334, ae_weight: 0.333, rf_weight: 0.333,
-};
-
 // ── Main component ────────────────────────────────────────────────────────────
 export default function AlertInvestigation() {
   const [alerts, setAlerts]       = useState([]);
   const [loading, setLoading]     = useState(true);
   const [saving, setSaving]       = useState({});
   const [saved, setSaved]         = useState({});
+  const [weights, setWeights]     = useState({
+    ml_weight: 0.50, temporal_weight: 0.25, location_weight: 0.25,
+    if_weight: 0.20,  ae_weight: 0.20,  rf_weight: 0.60,
+  });
   const [selected, setSelected]   = useState(new Set());
   const [panelAlert, setPanelAlert] = useState(null);
   const [panelSaving, setPanelSaving] = useState(false);
@@ -370,15 +350,15 @@ export default function AlertInvestigation() {
   const [sortAsc, setSortAsc]     = useState(false);
 
   useEffect(() => {
-    // Load threshold weights for detail panel display
-    apiFetch('/api/config/thresholds').then(r => r.ok ? r.json() : null).then(d => {
-      if (d) thresholdWeights = d;
-    }).catch(() => {});
+    apiFetch(API.thresholds)
+      .then(r => r.json())
+      .then(d => { if (d) setWeights(d); })
+      .catch(e => console.warn('Failed to load thresholds:', e.message));
   }, []);
 
   useEffect(() => {
     function load() {
-      apiFetch('/api/investigation')
+      apiFetch(API.investigation)
         .then(r => r.json())
         .then(d => {
           setAlerts(d);
@@ -393,7 +373,7 @@ export default function AlertInvestigation() {
         .catch(() => setLoading(false));
     }
     load();
-    const id = setInterval(load, 5000);
+    const id = setInterval(load, POLL.alerts);
     return () => clearInterval(id);
   }, []);
 
@@ -438,8 +418,7 @@ export default function AlertInvestigation() {
       } else if (sortKey === 'riskScore') {
         va = a.riskScore; vb = b.riskScore;
       } else if (sortKey === 'status') {
-        const so = { Open: 0, Acknowledged: 1, Closed: 2 };
-        va = so[a.status] ?? 9; vb = so[b.status] ?? 9;
+        va = STATUS_ORDER[a.status] ?? 9; vb = STATUS_ORDER[b.status] ?? 9;
       } else {
         va = a[sortKey]; vb = b[sortKey];
       }
@@ -457,24 +436,31 @@ export default function AlertInvestigation() {
   async function updateAlertStatus(alert, newStatus) {
     updateAlert(alert.alertId, 'status', newStatus);
     try {
-      await apiFetch(`/api/investigation/${alert.alertId}`, {
+      await apiFetch(API.investigationId(alert.alertId), {
         method: 'PUT',
         body: JSON.stringify({ status: newStatus, notes: alert.notes }),
       });
-    } catch { /**/ }
+    } catch (e) {
+      console.warn('Status update failed:', e.message);
+      updateAlert(alert.alertId, 'status', alert.status);
+    }
   }
 
   async function saveAlert(alert) {
     const id = alert.alertId;
     setSaving(p => ({ ...p, [id]: true }));
     try {
-      await apiFetch(`/api/investigation/${id}`, {
+      await apiFetch(API.investigationId(id), {
         method: 'PUT',
         body: JSON.stringify({ status: alert.status, notes: alert.notes }),
       });
       setSaved(p => ({ ...p, [id]: true }));
       setTimeout(() => setSaved(p => ({ ...p, [id]: false })), 2000);
-    } catch { /**/ }
+    } catch (e) {
+      console.warn('Save failed:', e.message);
+      setSaved(p => ({ ...p, [id]: 'error' }));
+      setTimeout(() => setSaved(p => ({ ...p, [id]: false })), 3000);
+    }
     setSaving(p => ({ ...p, [id]: false }));
   }
 
@@ -594,6 +580,7 @@ export default function AlertInvestigation() {
       {panelAlert && (
         <DetailPanel
           alert={panelAlert}
+          weights={weights}
           onClose={() => { setPanelAlert(null); setApproved(false); }}
           onSave={savePanelAlert}
           saving={panelSaving}

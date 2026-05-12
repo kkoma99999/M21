@@ -22,10 +22,25 @@ data/uploads/
 data/training_logs/
 data/profiles/
 
-# Claude Code local config
-CLAUDE.md
-.claude/
-.mcp.json
 
 # Prototype files
 previews/
+
+# anomaly-detection — Python environment
+anomaly-detection/**/.venv/
+anomaly-detection/**/venv/
+anomaly-detection/**/__pycache__/
+anomaly-detection/**/*.pyc
+anomaly-detection/**/*.pyo
+
+# anomaly-detection — trained model files (large binaries)
+anomaly-detection/**/models/*.joblib
+anomaly-detection/**/models/*.keras
+anomaly-detection/**/models/*.h5
+anomaly-detection/**/models/*.pkl
+
+# anomaly-detection — large data files
+anomaly-detection/**/data/*.csv
+
+# anomaly-detection — generated outputs
+anomaly-detection/**/outputs/

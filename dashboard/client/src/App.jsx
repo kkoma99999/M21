@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { Sun, Moon } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { apiFetch } from './utils/api.js';
+import { POLL } from './utils/constants.js';
+import { API } from './utils/endpoints.js';
 import Header            from './components/Header.jsx';
 import Dashboard         from './pages/Dashboard.jsx';
 import AlertInvestigation from './pages/AlertInvestigation.jsx';
@@ -106,18 +108,20 @@ function AppShell() {
   const pollStats = useCallback(async () => {
     if (!user) return;
     try {
-      const r = await apiFetch('/api/dashboard');
+      const r = await apiFetch(API.dashboard);
       const d = await r.json();
       setCriticalCount(d?.metrics?.criticalCount ?? 0);
       setProgress(d?.progress ?? null);
       setLastUpdated(new Date());
-    } catch { /* silent */ }
+    } catch (e) {
+      console.warn('[AppShell] stats poll failed:', e.message);
+    }
   }, [user]);
 
   useEffect(() => {
     if (!user) return;
     pollStats();
-    const id = setInterval(pollStats, 5000);
+    const id = setInterval(pollStats, POLL.headerStats);
     return () => clearInterval(id);
   }, [user, pollStats]);
 

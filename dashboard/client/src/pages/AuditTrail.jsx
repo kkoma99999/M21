@@ -1,22 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '../utils/api.js';
 
-const ACTION_COLOR = {
-  login:               'var(--green)',
-  logout:              'var(--text-mid)',
-  investigation_update: 'var(--amber)',
-  create_user:         'var(--green)',
-  update_user:         'var(--amber)',
-  delete_user:         'var(--red)',
-};
-
-const ACTION_BADGE = {
-  login:               'badge badge-normal',
-  logout:              'badge',
-  investigation_update: 'badge badge-yellow',
-  create_user:         'badge badge-normal',
-  update_user:         'badge badge-yellow',
-  delete_user:         'badge badge-critical',
+const ACTION_STYLE = {
+  login:                { color: 'var(--green)',    badge: 'badge badge-normal'    },
+  logout:               { color: 'var(--text-mid)', badge: 'badge'                 },
+  investigation_update: { color: 'var(--amber)',    badge: 'badge badge-yellow'    },
+  create_user:          { color: 'var(--green)',    badge: 'badge badge-normal'    },
+  update_user:          { color: 'var(--amber)',    badge: 'badge badge-yellow'    },
+  delete_user:          { color: 'var(--red)',      badge: 'badge badge-critical'  },
 };
 
 export default function AuditTrail() {
@@ -126,7 +117,7 @@ export default function AuditTrail() {
                       {e.actor}
                     </td>
                     <td>
-                      <span className={ACTION_BADGE[e.action] || 'badge'} style={{ fontSize: 9 }}>
+                      <span className={(ACTION_STYLE[e.action] || {}).badge || 'badge'} style={{ fontSize: 9 }}>
                         {e.action}
                       </span>
                     </td>

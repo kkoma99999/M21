@@ -1,138 +1,119 @@
-================================================================================
-  SMEs SECURITY MONITORING DASHBOARD
-  React + Node.js  |  Real-time Network Threat Detection
-================================================================================
+Kestrel
+=======
 
-OVERVIEW
---------
-A full-stack, real-time security monitoring dashboard built for Small and
-Medium Enterprises (SMEs). The system replays a curated network traffic dataset
-in chronological order, simulating live threat detection and alerting.
-
-Key capabilities:
-  - Live traffic volume chart (packets/sec over time)
-  - Threat distribution breakdown by attack type (Donut chart)
-  - Severity overview — NORMAL / YELLOW / RED / CRITICAL (Bar chart)
-  - Real-time KPI cards: Detected Attacks, Critical Alerts, CPU, RAM
-  - Alert Investigation Log with triage tools for security analysts
-  - Full light / dark mode toggle
+A Security Operations Center (SOC) dashboard that monitors network traffic
+and automatically detects cybersecurity threats. It combines a Python ML
+pipeline that scores network flows with a Node.js/React dashboard where
+analysts investigate and triage alerts in real time.
 
 
-DATASET
--------
-File : data/phase2_final_results.csv
-Rows : 50,000 network flow records
-Ratio: 90% benign traffic  +  10% attacks (DoS, DDoS, Brute Force, Scanning…)
-Order: Sorted latest → oldest (2023-12-30 down to 2023-01-01)
-
-Source dataset: NF-ToN-IoT-v2, NF-BoT-IoT-v2, NF-UNSW-NB15-v2,
-                NF-CSE-CIC-IDS2018-v2  (combined, pre-labelled)
-
-The script used to generate phase2_final_results.csv from the original is included at:
-  data/build_demo_dataset.py
-
-
-PROJECT STRUCTURE
------------------
-SMEs_Security_Dashboard_Submission/
-│
-├── README.txt                        ← You are here
-│
-├── data/
-│   ├── phase2_final_results.csv             ← Dataset used by the dashboard
-│  
-│
-└── dashboard/
-    ├── package.json                  ← Root: runs both server + client together
-    │
-    ├── server/
-    │   ├── package.json              ← Server dependencies (Express, csv-parse)
-    │   └── index.js                  ← Node.js/Express API server (port 3001)
-    │
-    └── client/
-        ├── package.json              ← Client dependencies (React, Recharts, Vite)
-        ├── index.html
-        ├── vite.config.js
-        └── src/
-            ├── main.jsx
-            ├── App.jsx               ← Router + theme state (light/dark)
-            ├── App.css               ← All styles + CSS design tokens
-            ├── components/
-            │   ├── Header.jsx        ← Sticky nav + theme toggle
-            │   ├── MetricCard.jsx    ← KPI cards (packets, attacks, CPU, RAM)
-            │   ├── TrafficChart.jsx  ← Area chart — packets/sec over time
-            │   ├── SystemHealth.jsx  ← CPU/RAM bars + threat probability index
-            │   ├── ThreatDonut.jsx   ← Donut chart — attack type breakdown
-            │   ├── SeverityBar.jsx   ← Horizontal bar — severity distribution
-            │   └── AlertsTable.jsx   ← Recent alerts table
-            └── pages/
-                ├── Dashboard.jsx          ← Main dashboard + launch screen
-                └── AlertInvestigation.jsx ← Analyst triage log
-
-
-REQUIREMENTS
+ARCHITECTURE
 ------------
-  - Node.js v18 or higher  →  https://nodejs.org  (download LTS)
-  - Python 3 (only needed if regenerating the dataset — not required to run)
+
+  anomaly-detection/      Python ML pipeline
+    Phase 1: train models on labeled data
+    Phase 2: score new traffic -> phase2_final_results.csv
+                    |
+  dashboard/server/       Node.js / Express backend
+    Loads CSV, re-scores rows, streams 3 rows every 3 s
+                    |
+  dashboard/client/       React frontend
+    Live traffic chart, alert investigation, IP profiles
 
 
-HOW TO RUN
-----------
-Step 1 — Install dependencies (first time only):
+ML PIPELINE  (anomaly-detection/)
+----------------------------------
 
-    Open PowerShell or Command Prompt, then run each line separately:
+Trains three models on labeled NetFlow data and applies them to new
+traffic to produce per-row risk scores. Written in Python 3.11.
 
-        cd C:\path\to\SMEs_Security_Dashboard_Submission\dashboard
+PHASE 1 - Train & Evaluate (run once on labeled data):
 
-        cd server
-        npm install
-        cd ..
+  01_feature_engineering.py
+      Derives network features; builds temporal + location behavioral
+      profiles from training-only benign rows; outputs phase1_enriched.csv
 
-        cd client
-        npm install
-        cd ..
+  02_train_models.py
+      Trains Isolation Forest, Autoencoder (Keras), and Random Forest;
+      saves models and scaler to models/
 
-        npm install
+  03_unified_scoring.py
+      Scores held-out test set; computes ML_ANOMALY_SCORE,
+      TEMPORAL_SCORE, LOCATION_SCORE, UNIFIED_RISK_SCORE; classifies
+      severity (NORMAL / YELLOW / RED / CRITICAL)
 
-Step 2 — Start the dashboard:
+  04_evaluate.py    [optional]
+      Runs 5 comparative experiments; produces accuracy/FPR charts
+      in outputs/
 
-        $env:PATH = "C:\Program Files\nodejs;$env:PATH"   ← PowerShell only
-        npm run dev
+PHASE 2 - Inference (run on new unlabeled traffic):
 
-    This starts:
-        API server  →  http://localhost:3001
-        Dashboard   →  http://localhost:5173
+  phase2_step1_prepare.py
+      Enriches new CSV with derived features and contextual scores
+      using Phase 1 profiles
 
-Step 3 — Open http://localhost:5173 in your browser.
+  phase2_step2_score_eval.py
+      Applies trained models; computes final UNIFIED_RISK_SCORE;
+      generates plain-English explanations -> phase2_final_results.csv
 
-Step 4 — Click "▶ Start Monitoring" on the launch screen to begin streaming.
+Risk scoring formula:
+  ML_composite  = 0.20*IF + 0.20*AE + 0.60*RF
+  UNIFIED_RISK  = 0.50*ML + 0.25*TEMPORAL + 0.25*LOCATION  (clamped 0-1)
 
+  CRITICAL  >= 0.75
+  RED       >= 0.50
+  YELLOW    >= 0.30
+  NORMAL     < 0.30
 
-DEMO WALKTHROUGH
-----------------
-1. Launch screen appears — dashboard is idle, no data shown yet.
-2. Press "Start Monitoring" — data begins streaming chronologically.
-3. Traffic chart populates with packets/sec over time.
-4. KPI cards update: Detected Attacks, Critical Alerts, CPU usage, Risk score.
-5. Threat Distribution (donut) and Severity Overview (bar) grow in real-time.
-6. Recent Alerts table shows the latest non-normal security events.
-7. Navigate to "Investigation Log" to triage alerts:
-     - Filter by severity (CRITICAL / RED / YELLOW)
-     - Filter by status   (Open / Acknowledged / Closed)
-     - Search by IP, attack type, or explanation text
-     - Select multiple alerts for bulk Acknowledge / Close
-     - Add analyst notes and save per alert
-     - Open alerts are highlighted with a coloured left border
-     - Closed alerts are dimmed
-8. Toggle light/dark mode with the ☀/☽ button in the header.
-
-
-TECH STACK
-----------
-  Backend  : Node.js, Express, csv-parse
-  Frontend : React 18, React Router, Recharts, Vite
-  Styling  : Pure CSS with custom properties (no CSS framework)
-  Data     : CSV flat file — no database required
+Run order:
+  cd anomaly-detection/anomaly-detection2
+  .venv\Scripts\activate
+  python scripts/01_feature_engineering.py
+  python scripts/02_train_models.py
+  python scripts/03_unified_scoring.py
+  python scripts/04_evaluate.py
+  python scripts/phase2_step1_prepare.py
+  python scripts/phase2_step2_score_eval.py
+  copy data\phase2_final_results.csv ..\..\dashboard\server\data\
 
 
-================================================================================
+SOC DASHBOARD  (dashboard/)
+-----------------------------
+
+Loads phase2_final_results.csv, streams it row-by-row to simulate live
+traffic, and presents analysts with investigation tools.
+
+Tech stack:
+  Backend    Node.js + Express
+  Database   SQLite (better-sqlite3)
+  Auth       JWT + bcryptjs
+  Frontend   React 18 + Vite
+  Charts     Recharts + Canvas API
+
+Quick start:
+  cd dashboard
+  npm install
+  cd server && npm install && cd ..
+  cd client && npm install && cd ..
+
+  [Place phase2_final_results.csv at dashboard/server/data/]
+
+  npm run dev
+
+  Server   -> http://localhost:3001
+  Frontend -> http://localhost:5173
+
+Default credentials:
+  Username   Password      Role
+  --------   --------      ----
+  admin      Admin123!     Admin (full access)
+  analyst    Analyst123!   Analyst (view + investigate)
+
+
+DOCUMENTATION
+-------------
+
+  CODEBASE.md          Architecture, data flow, API endpoints, scoring
+                       formula, and glossary
+
+  PROJECT_STRUCTURE.md Every file and folder explained in plain language

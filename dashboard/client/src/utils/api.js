@@ -8,5 +8,11 @@ export async function apiFetch(url, options = {}) {
       ...options.headers,
     },
   });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const err = new Error(body.error ?? `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
   return res;
 }

@@ -74,21 +74,17 @@ export default function Header({ criticalCount, theme = 'dark' }) {
       <nav className="sb-nav">
         <div style={{ marginBottom: 4 }}>
           <div className="sb-group-label">Monitor</div>
-          <Link to="/" className={`sb-item ${isActive('/') ? 'active' : ''}`}>
-            <span className="sb-ico"><LayoutDashboard size={15} /></span>
-            Dashboard
-            {criticalCount > 0 && (
-              <span className="sb-badge">{criticalCount}</span>
-            )}
-          </Link>
-          <Link to="/alerts" className={`sb-item ${isActive('/alerts') ? 'active' : ''}`}>
-            <span className="sb-ico"><ScanSearch size={15} /></span>
-            Investigation
-          </Link>
-          <Link to="/profiles" className={`sb-item ${isActive('/profiles') ? 'active' : ''}`}>
-            <span className="sb-ico"><UserRound size={15} /></span>
-            Profiles
-          </Link>
+          {[
+            { to: '/',        Icon: LayoutDashboard, label: 'Dashboard'   },
+            { to: '/alerts',  Icon: ScanSearch,      label: 'Investigation' },
+            { to: '/profiles',Icon: UserRound,        label: 'Profiles'   },
+          ].map(({ to, Icon, label }) => (
+            <Link key={to} to={to} className={`sb-item ${isActive(to) ? 'active' : ''}`}>
+              <span className="sb-ico"><Icon size={15} /></span>
+              {label}
+              {to === '/' && criticalCount > 0 && <span className="sb-badge">{criticalCount}</span>}
+            </Link>
+          ))}
         </div>
 
         {isAdmin && (
@@ -96,18 +92,16 @@ export default function Header({ criticalCount, theme = 'dark' }) {
             <div className="sb-sep" />
             <div style={{ marginBottom: 4 }}>
               <div className="sb-group-label">Admin</div>
-              <Link to="/users" className={`sb-item ${isActive('/users') ? 'active' : ''}`}>
-                <span className="sb-ico"><UserCog size={15} /></span>
-                User Management
-              </Link>
-              <Link to="/audit" className={`sb-item ${isActive('/audit') ? 'active' : ''}`}>
-                <span className="sb-ico"><ScrollText size={15} /></span>
-                Audit Trail
-              </Link>
-              <Link to="/logs" className={`sb-item ${isActive('/logs') ? 'active' : ''}`}>
-                <span className="sb-ico"><Terminal size={15} /></span>
-                Sys Logs
-              </Link>
+              {[
+                { to: '/users', Icon: UserCog,    label: 'User Management' },
+                { to: '/audit', Icon: ScrollText, label: 'Audit Trail'     },
+                { to: '/logs',  Icon: Terminal,   label: 'Sys Logs'        },
+              ].map(({ to, Icon, label }) => (
+                <Link key={to} to={to} className={`sb-item ${isActive(to) ? 'active' : ''}`}>
+                  <span className="sb-ico"><Icon size={15} /></span>
+                  {label}
+                </Link>
+              ))}
             </div>
             <div className="sb-sep" />
             <div>
